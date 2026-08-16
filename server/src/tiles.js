@@ -67,7 +67,7 @@ export async function proxyTile(subPath, query, playerId) {
   let res;
   try {
     res = await fetch(upstreamUrl, {
-      headers: { 'User-Agent': 'CityTwin/0.1 (+https://github.com/webergithub/weber-hello-world)' },
+      headers: { 'User-Agent': 'CityTwin/0.1 (+https://github.com/webergithub/citytwin)' },
       signal: AbortSignal.timeout(20000),
     });
   } catch (e) {

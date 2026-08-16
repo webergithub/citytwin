@@ -8,7 +8,7 @@
 #   BASE="/Users/you/somewhere" bash mac-deploy.sh
 # 或直接从 GitHub 拉起：
 #   BASE="/Users/you/somewhere" \
-#     bash <(curl -fsSL https://raw.githubusercontent.com/webergithub/weber-hello-world/claude/3d-hideandseek-game-8vw4y9/deploy/mac-deploy.sh)
+#     bash <(curl -fsSL https://raw.githubusercontent.com/webergithub/citytwin/main/deploy/mac-deploy.sh)
 # 私钥找不到时手动指定：
 #   KEY="/path/to/ssh-key-2026-05-05.key" BASE="..." bash mac-deploy.sh
 # ============================================================
@@ -16,8 +16,8 @@ set -e
 
 BASE="${BASE:-$HOME}"
 DIR="$BASE/CityTwin"
-BRANCH="claude/3d-hideandseek-game-8vw4y9"
-REPO="https://github.com/webergithub/weber-hello-world.git"
+BRANCH="main"
+REPO="https://github.com/webergithub/citytwin.git"
 SRV="${SRV:-ubuntu@145.241.235.191}"
 DEST="${DEST:-/home/ubuntu/website/citytwin}"
 

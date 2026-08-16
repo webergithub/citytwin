@@ -10,7 +10,7 @@ fi
 # CityTwin 服务器部署脚本（Oracle Cloud / 通用 Linux）
 # 在你的服务器上执行（首次或更新都用它）：
 #
-#   curl -fsSL https://raw.githubusercontent.com/webergithub/weber-hello-world/claude/3d-hideandseek-game-8vw4y9/deploy/deploy-on-server.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/webergithub/citytwin/main/deploy/deploy-on-server.sh | bash
 #
 # 功能：
 #   1. 克隆/更新游戏代码
@@ -21,8 +21,8 @@ fi
 # ============================================================
 set -euo pipefail
 
-REPO="https://github.com/webergithub/weber-hello-world.git"
-BRANCH="claude/3d-hideandseek-game-8vw4y9"
+REPO="https://github.com/webergithub/citytwin.git"
+BRANCH="main"
 SRC="$HOME/.citytwin-src"
 WEBROOT="/var/www/citytwin"
 

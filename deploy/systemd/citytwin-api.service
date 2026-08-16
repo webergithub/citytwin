@@ -8,7 +8,7 @@
 #   sudo systemctl edit citytwin-api   → [Service] Environment="GOOGLE_MAPS_KEY=xxx"
 [Unit]
 Description=CityTwin backend (identity, match stats, leaderboards, 3D Tiles proxy)
-Documentation=https://github.com/webergithub/weber-hello-world
+Documentation=https://github.com/webergithub/citytwin
 After=network-online.target
 Wants=network-online.target
 

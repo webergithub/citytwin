@@ -22,7 +22,7 @@ on:
   workflow_dispatch: {}
   push:
     branches:
-      - claude/3d-hideandseek-game-8vw4y9
+      - main
 
 jobs:
   deploy:

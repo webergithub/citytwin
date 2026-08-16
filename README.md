@@ -56,7 +56,7 @@ python3 -m http.server 8000   # → http://localhost:8000
 **方式 A · 服务器上拉取（最简单）**——SSH 登录服务器后一行命令：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/webergithub/weber-hello-world/claude/3d-hideandseek-game-8vw4y9/deploy/deploy-on-server.sh | bash
+curl -fsSL https://raw.githubusercontent.com/webergithub/citytwin/main/deploy/deploy-on-server.sh | bash
 ```
 
 脚本会克隆/更新代码，检测 nginx 给出配置片段，或帮你用 `python3 -m http.server` 起静态服务（Oracle Cloud `opc` 用户记得在安全列表和 firewalld 放行端口）。

@@ -225,9 +225,9 @@ save('places.bin', pa['x'].tobytes()+pa['z'].tobytes()+pa['c'].tobytes())
 log('places', len(pl), k.sum())
 
 COL = {'red': '#b5472f', 'brown': '#8a5a3c', 'white': '#eeeeea', 'gray': '#9a9a96', 'grey': '#9a9a96', 'black': '#333333', 'yellow': '#e3c65e', 'green': '#5f8f7a', 'blue': '#6d87a8', 'silver': '#b8bcc0', 'maroon': '#7a2f2a', 'orange': '#d08a4a', 'beige': '#e2d6bb', 'gold': '#d4af37'}
-def mute(c, sat=.42, lo=42, hi=236):   # OSM 颜色常是纯色 (red/yellow): 压饱和度与亮度到真实材料范围
+def mute(c, sat=.30, lo=42, hi=236):   # OSM 颜色常是纯色 (red/yellow): 压饱和度与亮度到真实材料范围
     if not c: return None
-    m = sum(c)/3; d = max(abs(v-m) for v in c)/max(m, 1); k = min(1, sat/d) if d > 0 else 1
+    m = sum(c)/3; d = (max(c)-min(c))/max(max(c), 1); k = min(1, sat/d) if d > 0 else 1
     return [int(min(max(m+(v-m)*k, lo), hi)) for v in c]
 def rgb(c):
     if not c: return None

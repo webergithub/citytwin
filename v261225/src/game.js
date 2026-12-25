@@ -8,7 +8,8 @@ import { collide, wetAt } from './player.js';
 import { Kit, kitMaterial, inst, put, flush } from './kit.js';
 import { t, L, setL, DIST, ln, dirName } from './i18n.js';
 import * as map from './map.js';
-import { carGeo, TAXI } from './street.js';
+import { TAXI } from './street.js';
+import { carGeo } from './car.js';
 /* 游戏: 狩猎(AI)/热座/漫游 */
 const $ = (i) => document.getElementById(i); const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 const DIFF = { easy: { r: 240, n: 3, cr: 160, hint: 4, time: 480, sp: 3.9, flee: .35 }, normal: { r: 360, n: 4, cr: 110, hint: 3, time: 780, sp: 4.5, flee: .7 }, hard: { r: 520, n: 5, cr: 70, hint: 2, time: 1080, sp: 5.1, flee: 1 } };

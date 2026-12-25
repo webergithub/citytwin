@@ -3,7 +3,7 @@
  */
 export const K = { WALL: 0, TILE: 1, FLAT: 2, STONE: 3, LEAD: 4, PLAIN: 5, GLASS: 6, METAL: 7, ASHLAR: 8, GOLD: 9, AWNING: 10, BYZ: 11, CLOTH: 12, ROAD: 13 };
 export class Geo {
-  constructor(cap = 20000, q = 50) { this.Q = q; this.n = 0; this.ni = 0; this.cap = cap; this.alloc(cap); this.idx = new Uint32Array(cap * 2); this.k = 0; this.fl = 1; this.seed = 0; this.flags = 0; this.col = [200, 200, 200]; this.len = 0; this.vs = 1; }
+  constructor(cap = 20000, q = 50) { this.Q = q; this.or = 0; this.n = 0; this.ni = 0; this.cap = cap; this.alloc(cap); this.idx = new Uint32Array(cap * 2); this.k = 0; this.fl = 1; this.seed = 0; this.flags = 0; this.col = [200, 200, 200]; this.len = 0; this.vs = 1; }
   alloc(c) {
     const g = (T, n, o) => { const a = new T(c * n); if (o) a.set(o); return a; };
     this.pos = g(Int16Array, 4, this.pos); this.nor = g(Int8Array, 4, this.nor); this.uv = g(Int16Array, 2, this.uv); this.p = g(Uint8Array, 4, this.p); this.c = g(Uint8Array, 4, this.c); this.cap = c;
@@ -15,7 +15,7 @@ export class Geo {
     this.pos[a] = Math.max(-32767, Math.min(32767, Math.round(x * Q))); this.pos[a + 1] = Math.round(y * Q); this.pos[a + 2] = Math.max(-32767, Math.min(32767, Math.round(z * Q)));
     this.nor[a] = nx * 127; this.nor[a + 1] = ny * 127; this.nor[a + 2] = nz * 127;
     this.uv[b] = u * 50; this.uv[b + 1] = w * 50;
-    this.p[a] = this.k; this.p[a + 1] = this.fl; this.p[a + 2] = this.seed; this.p[a + 3] = this.flags;
+    this.p[a] = this.k; this.p[a + 1] = this.fl; this.p[a + 2] = this.seed; this.p[a + 3] = this.flags | this.or;
     this.c[a] = this.col[0]; this.c[a + 1] = this.col[1]; this.c[a + 2] = this.col[2]; this.c[a + 3] = Math.min(255, this.len * 4);
     return i;
   }

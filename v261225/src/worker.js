@@ -59,8 +59,9 @@ function buildTile(ti, detail) {
   const all = [...records(ti)].filter((b) => { const p = b.rings[0][0]; return !D.skip.some((s) => Math.hypot(p[0] + ox - s[0], p[1] + oz - s[1]) < s[2] + 6); }); for (const b of all) if (b.minh > 0) { // 悬空部件: 下方无支撑则落地
     let x = 0, z = 0; for (const p of b.rings[0]) { x += p[0]; z += p[1]; } x /= b.rings[0].length; z /= b.rings[0].length; if (!all.some((o) => o !== b && o.minh < b.minh && o.h >= b.minh - 1.2 && inside(o.rings[0], x, z))) b.minh = 0; }
   for (const b of all) {
+    if (b.cls === 12 && b.h > 6 && Math.hypot(b.rings[0][0][0] + ox + 412, b.rings[0][0][1] + oz - 716) < 58 && b.h < 57 && !(b.rc[2] > b.rc[0] && b.fl > 90)) b.wc = [204, 158, 134];
     const R = b.rings[0], y0 = b.base, top = y0 + b.h, rnd = (k) => hash(b.id * 31 + k); const old = b.cls === 14 || b.cls === 9;
-    const kind = b.kind === 1 ? (b.h > 30 && b.rings[0].length > 7 ? K.ASHLAR : K.STONE) : old ? K.STONE : (b.fl > 11 || (b.cls === 4 && b.fl > 5 && b.seed & 1)) ? K.GLASS : K.WALL;
+    g.or = b.cls === 12 && b.kind === 1 ? 128 : 0; const kind = b.kind === 1 ? (b.h > 30 && b.rings[0].length > 7 ? K.ASHLAR : K.STONE) : old ? K.STONE : (b.fl > 11 || (b.cls === 4 && b.fl > 5 && b.seed & 1)) ? K.GLASS : K.WALL;
     const isTiled = b.roof === 1 || b.roof === 2; let parapet = 0; const VS = b.kind === 0 && !old ? 3.2 * b.fl / b.h : 1;
     if (!detail) {
       const bottom = b.minh > 0 ? y0 + b.minh : y0 - 1.6; let wtop = top;
@@ -81,7 +82,7 @@ function buildTile(ti, detail) {
     } else if (b.kind === 0 && b.cls < 10) details(g, b, rnd, y0, top, isTiled, ox, oz);
   }
   if (!detail) {
-    for (const m of mByTile.get(ti) || []) mosque(g, m, ox, oz, hAt);
+    g.or = 128; for (const m of mByTile.get(ti) || []) mosque(g, m, ox, oz, hAt);
     for (const c of cByTile.get(ti) || []) { const x = c.x - ox, z = c.z - oz, y = c.k === 'maiden' ? 0 : hAt(c.x, c.z); if (c.k === 'galata') galata(g, x, z, y); else if (c.k === 'maiden') maiden(g, x, z); else if (c.k === 'obelisk') obelisk(g, x, z, y); else if (c.k === 'tower') tower(g, x, z, y, c.o); }
   }
   return g.out();

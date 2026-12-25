@@ -12,5 +12,6 @@
   "tz": "Europe/Dublin",
   "solarNoon": 13.42,
   "drive": "left",
+  "cloud": 0.46,
   "scene": null
 }

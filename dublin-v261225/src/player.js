@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { world, near, pip, shore, terrainH } from './data.js';
+import { world, near, pip, shore, terrainH, pondAt } from './data.js';
 import { groundH, onDeck, deckAt } from './bridges.js';
 import { nearestRoad } from './street.js';
 /* 玩家: 碰撞、行走/骑行/驾驶/乘坐/无人机, 相机 */
@@ -11,7 +11,7 @@ export function collide(o, r, street) { // 圆与建筑轮廓/城墙/车辆 的�
     if (!mv) break; }
   if (street) { const CR = { stop: 0, kiosk: 1.25, skip: .9, simit: .9, fount: 2.6, stat: 1.1, cesme: .9, sig: .16, lamp: .16, lamp2: .2, bench: .5, table: .4 }; for (const k in CR) if (CR[k]) for (const [, q] of street.T[k].L.slice(0, 14)) { const dx = o.x - q[1], dz = o.z - q[3], d = Math.hypot(dx, dz), R = CR[k] + r * .8; if (d < R && d > .01) { o.x += dx / d * (R - d); o.z += dz / d * (R - d); hit = true; } } for (const k of ['car0', 'car1', 'car3']) for (const [, q] of street.T[k].L.slice(0, 10)) if (q !== o.skip) for (const f of [-1.2, 0, 1.2]) { const dx = o.x - q[1] - Math.cos(q[4]) * f, dz = o.z - q[3] + Math.sin(q[4]) * f, d = Math.hypot(dx, dz), R = .85 + r * .8; if (d < R && d > .01) { o.x += dx / d * (R - d); o.z += dz / d * (R - d); hit = true; } } }
   return hit; }
-export const wetAt = (x, z, y) => shore(x, z) < .5 && deckAt(x, z, y + .8) < -1e8;
+export const wetAt = (x, z, y) => (shore(x, z) < .5 || pondAt(x, z)) && deckAt(x, z, y + .8) < -1e8;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Player {
   constructor(camera, dom, street, st) { this.cam = camera; this.street = street; this.st = st; this.x = this.z = this.y = 0; this.h = 0; this.yaw = 0; this.pitch = -.08; this.vy = 0; this.v = 0; this.sta = 1; this.ph = 0; this.mode = 'walk'; this.third = true; this.keys = new Set(); this.on = false; this.dist = 3.6; this.joy = [0, 0]; this.fly = new THREE.Vector3(); this.steps = 0; this.boost = 0; this.vx = this.vz = 0; this.cd = 3.6;

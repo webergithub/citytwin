@@ -1,3 +1,5 @@
+import { TEXT, CITY, DIST } from './city/config.js';
+export { DIST };
 export let L = localStorage.getItem('ct_lang') || (/^zh/i.test(navigator.language) ? 'zh' : 'en'); export const setL = (l) => { L = l; localStorage.setItem('ct_lang', l); };
 const D = {
   title: ['城市猎手', 'City Hunter'], sub: ['伊斯坦布尔 · 真实尺度的捉迷藏', 'Istanbul · hide and seek at true scale'], loading: ['正在铺开这座城市', 'Laying out the city'], hunt: ['狩猎', 'Hunt'], party: ['好友热座', 'Pass & play'], free: ['自由漫游', 'Free roam'],
@@ -13,17 +15,8 @@ const D = {
   end_w: ['全部找到', 'Everyone found'], end_l: ['时间到', 'Time’s up'], score: ['得分', 'Score'], tbonus: ['时间奖励', 'Time bonus'], th: [['躲藏者', '悬赏', '结果'], ['Hider', 'Bounty', 'Result']], safe: ['没被找到', 'Not found'],
   hide_t: (n) => [`${n}：飞到藏身处按 E`, `${n}: fly to a hiding place, press E`], hide_s: ['其他人转过身去', 'Everyone else, look away'], hide_bad: ['这里藏不了：要在搜索圈内的地面上', 'You can’t hide here. Pick open ground inside the circle'], clue_h: ['写下线索', 'Write your clue'], clue_p: ['说说你听到、闻到、看到什么。不能写地名、方位和数字。', 'Say what you hear, smell or see. No place names, directions or numbers.'], clue_bad: ['线索里有地名、方位或数字，改一下', 'Your clue has a place name, direction or number. Please change it'], clue_short: ['再多写几个字', 'Write a little more'], done: ['藏好了', 'I’m hidden'], pass: ['把键盘交给寻找者', 'Hand the keyboard to the seeker'], player: (i) => [`玩家${i}`, `Player ${i}`], back: ['重选', 'Pick again'], touch_e: ['互动', 'Act'], touch_r: ['雷达', 'Radar'], touch_m: ['地图', 'Map'], touch_b: ['单车', 'Bike'], touch_f: ['车', 'Car'], err: ['加载失败，请刷新重试', 'Loading failed. Please refresh'], webgl: ['这个浏览器不支持 WebGL2，换用新版 Chrome、Edge、Safari 或 Firefox', 'This browser has no WebGL2. Try a current Chrome, Edge, Safari or Firefox'], data: ['地图数据：Overture Maps、OpenStreetMap、Copernicus DEM、Sentinel-2', 'Map data: Overture Maps, OpenStreetMap, Copernicus DEM, Sentinel-2'],
 };
+Object.assign(D, TEXT);
+export const cityName = () => CITY.name[L === 'zh' ? 0 : 1];
 export const t = (k, ...a) => { let v = D[k]; if (typeof v === 'function') v = v(...a); return v ? v[L === 'zh' ? 0 : 1] : k; };
 export const dirName = (dx, dz) => { const i = Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8; return (L === 'zh' ? ['北边', '东北边', '东边', '东南边', '南边', '西南边', '西边', '西北边'] : ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'])[i]; };
-export const DIST = [ // 街区: 名称, 出生经纬度, 朝向目标, 说明
-  { id: 'sultan', n: ['苏丹艾哈迈德', 'Sultanahmet'], p: [28.97755, 41.00705], to: [28.9797, 41.0085], d: ['蓝色清真寺与圣索菲亚之间的老城心脏', 'The old city between the Blue Mosque and Hagia Sophia'] },
-  { id: 'galata', n: ['加拉塔', 'Galata'], p: [28.97434, 41.0272], to: [28.97416, 41.02563], d: ['石塔脚下的陡坡、乐器行与台阶巷', 'Steep lanes, music shops and stairs under the tower'] },
-  { id: 'istiklal', n: ['独立大街', 'İstiklal'], p: [28.98325, 41.0359], to: [28.97877, 41.0341], d: ['怀旧电车穿过的步行大街', 'The pedestrian avenue with the nostalgic tram'] },
-  { id: 'eminonu', n: ['艾米诺努', 'Eminönü'], p: [28.9715, 41.0172], to: [28.9725, 41.0200], d: ['码头、香料市场与钓鱼人的加拉塔桥', 'Piers, the spice market and the anglers of Galata Bridge'] },
-  { id: 'suley', n: ['苏莱曼尼耶', 'Süleymaniye'], p: [28.9660, 41.0147], to: [28.9640, 41.0160], d: ['山顶大清真寺与大巴扎周边的作坊街', 'Hilltop mosque and the workshop streets by the Grand Bazaar'] },
-  { id: 'balat', n: ['巴拉特', 'Balat'], p: [28.94917, 41.03111], to: [28.9480, 41.0322], d: ['金角湾边的彩色老屋', 'Coloured old houses by the Golden Horn'] },
-  { id: 'ortakoy', n: ['奥塔科伊', 'Ortaköy'], p: [29.0262, 41.0474], to: [29.0345, 41.0452], d: ['大桥下的海边广场', 'The waterfront square below the bridge'] },
-  { id: 'uskudar', n: ['于斯屈达尔', 'Üsküdar'], p: [29.0152, 41.0264], to: [29.0041, 41.0211], d: ['亚洲岸，隔海看少女塔', 'The Asian shore, facing the Maiden’s Tower'] },
-  { id: 'kadikoy', n: ['卡德柯伊', 'Kadıköy'], p: [29.0253, 40.9905], to: [29.0280, 40.9885], d: ['市场街、公牛像与唱片店', 'Market streets, the bull statue and record shops'] },
-];
 export const ln = (a) => a[L === 'zh' ? 0 : 1];

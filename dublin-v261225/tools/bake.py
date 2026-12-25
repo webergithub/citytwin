@@ -225,6 +225,10 @@ save('places.bin', pa['x'].tobytes()+pa['z'].tobytes()+pa['c'].tobytes())
 log('places', len(pl), k.sum())
 
 COL = {'red': '#b5472f', 'brown': '#8a5a3c', 'white': '#eeeeea', 'gray': '#9a9a96', 'grey': '#9a9a96', 'black': '#333333', 'yellow': '#e3c65e', 'green': '#5f8f7a', 'blue': '#6d87a8', 'silver': '#b8bcc0', 'maroon': '#7a2f2a', 'orange': '#d08a4a', 'beige': '#e2d6bb', 'gold': '#d4af37'}
+def mute(c, sat=.42, lo=42, hi=236):   # OSM 颜色常是纯色 (red/yellow): 压饱和度与亮度到真实材料范围
+    if not c: return None
+    m = sum(c)/3; d = max(abs(v-m) for v in c)/max(m, 1); k = min(1, sat/d) if d > 0 else 1
+    return [int(min(max(m+(v-m)*k, lo), hi)) for v in c]
 def rgb(c):
     if not c: return None
     c = COL.get(c.lower().strip(), c)
@@ -337,7 +341,7 @@ for i, b in enumerate(B):
     solid = p.area/max(p.convex_hull.area, 1); 
     roof = RS.get(rsh, 0) if rsh else ST.roof(cls, area[i], fl, solid, red, rs)
     wc, rc, mat = ST.look(p.centroid, cls, area[i], fl, roof, (r_, g__, b_), rs)
-    rc = rgb(rcol) or rc; wc = rgb(fcol) or wc
+    rc = mute(rgb(rcol)) or rc; wc = mute(rgb(fcol)) or wc
     if fmat in ('brick',): mat = 1; wc = rgb(fcol) or ST.pick(ST.BRICK, rs)
     if fmat in ('stone', 'marble', 'granite', 'limestone', 'sandstone'): mat = 2; wc = rgb(fcol) or ST.pick(ST.GRANITE, rs)
     if fmat in ('glass',): mat = 3
@@ -351,7 +355,7 @@ for i, b in enumerate(B):
         c = 9 if cls in ('church', 'cathedral', 'chapel') else 14; mat = 2; wc = rgb(fcol) or ST.pick(ST.GRANITE, rs)
         if not hgt and not nfl: h = 9 if c == 9 else 12; fl = 2 if c == 9 else 3
         if c == 9 and not rsh: roof = 2
-        if roof: rc = rgb(rcol) or ST.pick(ST.SLATE, rs)
+        if roof: rc = mute(rgb(rcol)) or ST.pick(ST.SLATE, rs)
     sd_ = int(rs.randint(256))
     if roof and c < 9 and ST.SPLIT(cls, area[i], fl):
         W_ = carve(p); emit(W_[0], 0, fl, h, minh or 0, roof, rh or 0, rc, wc, c, sd_, mat=mat)
@@ -458,5 +462,6 @@ def crop():
     a = np.stack([ndi.map_coordinates(tci[k], [v, u], order=1, mode='nearest') for k in range(3)], -1)
     Image.fromarray(np.clip(a, 0, 255).astype('u1')).save(f'{OUT}/sat.webp', quality=82)
 crop()
-json.dump(dict(lon0=LON0, lat0=LAT0, ml=ML, mb=MB, bounds=[X0, Z0, X1, Z1], tile=TILE, ntx=NTX, ntz=NTZ, sdfRes=R, release=C['release']), open(f'{OUT}/meta.json', 'w'))
+json.dump(dict(lon0=LON0, lat0=LAT0, ml=ML, mb=MB, bounds=[X0, Z0, X1, Z1], tile=TILE, ntx=NTX, ntz=NTZ, sdfRes=R, release=C['release'], quay=QUAY, solarNoon=C.get('solarNoon', 13), drive=C.get('drive', 'right'), cloud=C.get('cloud', .36),
+     core=[[round(x), round(z)] for x, z in list(ST.CORE.exterior.coords)[:-1]] if getattr(ST, 'CORE', None) is not None else None), open(f'{OUT}/meta.json', 'w'))
 log('done')

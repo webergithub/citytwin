@@ -1,9 +1,8 @@
 /* 数据加载与世界查询 */
 const base = new URL('./', document.baseURI).href;
 export const world = { meta: null };
-/* 手工修正: 开放数据里形体错误的部件由地标模型替代 [x, z, 半径] */
-export const SKIP = [[-1790, -140, 62], [-1689, 247, 9], [-1479, -937, 9], [-1586, -791, 9]];
-const FIX = [(() => { const d = [.631, .776], n = [-.776, .631], c = [-1762 - d[0] * 23, -116 - d[1] * 23], P = (a, b) => [c[0] + d[0] * a + n[0] * b, c[1] + d[1] * a + n[1] * b], r = [P(-53, -29), P(53, -29), P(53, 29), P(-53, 29)]; return { n: 'Süleymaniye Camii', x: c[0], z: c[1], a: 6100, r, f: r, m: [[-1756, -165], [-1808, -118], [-1787, -199], [-1839, -153]], h: 53 }; })()];
+import { SKIP, FIX } from './city/config.js';
+export { SKIP };
 async function gz(name, prog) {
   const r = await fetch(`${base}data/${name}.gz`); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
   let buf = await r.arrayBuffer(); const u = new Uint8Array(buf, 0, 2); // 有的服务器会自动解压 .gz
@@ -21,7 +20,8 @@ export async function loadWorld(prog) {
   Object.assign(world, { X0, Z0, X1, Z1, terrain: t, tw: W, th: H, sdf: s, sw: SW, sh: SH, sr: R, bld, groundRaw: g, ...json(prp), outer: out,
     trees: { n: nt, x: new Int16Array(tre, 0, nt), z: new Int16Array(tre, nt * 2, nt), k: new Uint8Array(tre, nt * 4, nt), s: new Uint8Array(tre, nt * 5, nt) },
     places: { n: np, x: new Int16Array(plc, 0, np), z: new Int16Array(plc, np * 2, np), c: new Uint8Array(plc, np * 4, np) },
-    names: g.names, roads: g.roads.map((r) => ({ c: r[0], w: r[1] / 10, f: r[2], n: r[3], p: undelta(r[4]) })), rails: g.rails.map((r) => ({ c: r[0], b: r[1], n: r[2], p: undelta(r[3]) })), coast: g.coast.map(undelta), ferries: g.ferries.map((f) => ({ n: f[0], p: undelta(f[1]) })), _: 0, walls: g.walls.map((w) => ({ c: w[0], p: undelta(w[1]) })), ponds: g.ponds.map(undelta) });
+    names: g.names, roads: g.roads.map((r) => ({ c: r[0], w: r[1] / 10, f: r[2], n: r[3], p: undelta(r[4]) })), rails: g.rails.map((r) => ({ c: r[0], b: r[1], n: r[2], p: undelta(r[3]) })), coast: g.coast.map(undelta), ferries: g.ferries.map((f) => ({ n: f[0], p: undelta(f[1]) })), _: 0, walls: g.walls.map((w) => ({ c: w[0], p: undelta(w[1]) })), ponds: g.ponds.map((p) => p.map(undelta)) });
+  pondGrid();
   for (const f of FIX) { f.i = world.mosques.length; world.mosques.push(f); }
 }
 export function terrainH(x, z) { const w = world, u = Math.min(Math.max((x - w.X0) / 10, 0), w.tw - 1.001), v = Math.min(Math.max((z - w.Z0) / 10, 0), w.th - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, T = w.terrain, o = j * w.tw + i, W = w.tw;
@@ -29,6 +29,9 @@ export function terrainH(x, z) { const w = world, u = Math.min(Math.max((x - w.X
   const h00 = T[o], h10 = T[o + 1], h01 = T[o + W], h11 = T[o + W + 1]; return (a + b <= 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b)) / 20; }
 const dec = (v) => { v -= 128; const a = Math.abs(v); return Math.sign(v) * (a <= 63 ? a / 2 : 31.5 + (a - 63) * 4); };
 export function shore(x, z) { const w = world, u = (x - w.X0) / w.sr, v = (z - w.Z0) / w.sr; if (u < 0 || v < 0 || u >= w.sw - 1 || v >= w.sh - 1) return -99; const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * w.sw + i, S = w.sdf; return (dec(S[o]) * (1 - a) + dec(S[o + 1]) * a) * (1 - b) + (dec(S[o + w.sw]) * (1 - a) + dec(S[o + w.sw + 1]) * a) * b; }
+const pg = new Map(), PC = 60; function pondGrid() { for (const p of world.ponds) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const r = p[0]; for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); c = Math.max(c, r[i]); b = Math.min(b, r[i + 1]); d = Math.max(d, r[i + 1]); } for (let i = Math.floor(a / PC); i <= Math.floor(c / PC); i++) for (let j = Math.floor(b / PC); j <= Math.floor(d / PC); j++) { const k = i * 10007 + j; (pg.get(k) || pg.set(k, []).get(k)).push(p); } } }
+/* 是否落在贴地水面 (运河/溪流/池塘) 里 */
+export const pondAt = (x, z) => { for (const p of pg.get(Math.floor(x / PC) * 10007 + Math.floor(z / PC)) || []) if (pip(p[0], x, z) && !p.slice(1).some((h) => pip(h, x, z))) return true; return false; };
 export const ll2xz = (lon, lat) => [(lon - world.meta.lon0) * world.meta.ml, -(lat - world.meta.lat0) * world.meta.mb];
 export const baseURL = base;
 /* 解码单瓦片建筑轮廓 (碰撞/藏点/地图) */

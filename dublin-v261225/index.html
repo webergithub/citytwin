@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#125460">
+<meta name="description" content="真实尺度的伊斯坦布尔 3D 城市与捉迷藏游戏">
+<title>城市猎手 · 伊斯坦布尔</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23134a9c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%235ab4e0'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23111'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/src/ui.css">
+</head>
+<body>
+<div id="load"><h1 class="ttl" data-t="title"></h1><p data-t="loading"></p><div class="bar"><i id="bar"></i></div></div>
+<main id="menu" hidden>
+  <header><h1 class="ttl" data-t="title"></h1><p data-t="sub"></p></header>
+  <div id="modes" role="radiogroup"></div>
+  <p id="modeP"></p>
+  <section><h2 data-t="where"></h2><div id="dists" role="radiogroup"></div><p id="distP"></p></section>
+  <section id="opts">
+    <div class="row hz"><span data-t="diff"></span><div class="seg" id="diff"></div></div>
+    <div class="row pz"><span data-t="hiders"></span><div class="seg" id="np"></div></div>
+    <div class="row"><span data-t="time"></span><input type="range" id="hour" min="0" max="24" step="0.25"><output id="hourO"></output></div>
+    <div class="row"><span data-t="rain"></span><input type="checkbox" id="rain" class="sw"></div>
+    <div class="row"><span data-t="qual"></span><div class="seg" id="qual"></div></div>
+  </section>
+  <button id="go" class="cta" data-t="start"></button>
+  <footer><button id="lang" class="lk"></button><button id="helpB" class="lk" data-t="help"></button><span id="career"></span></footer>
+  <small data-t="data"></small>
+</main>
+<div id="hud" hidden>
+  <div id="top"><div id="street"></div><div id="stats"><b id="sTime"></b><b id="sFound"></b><b id="sCred"></b></div></div>
+  <aside id="clues"><h2 data-t="clues"></h2><div id="clueL"></div></aside>
+  <div id="mmw"><canvas id="mm"></canvas><span id="nn">N</span></div>
+  <div id="sta"><i></i></div><div id="cross"></div><div id="prompt"></div><div id="toasts" role="status"></div>
+  <div id="touch"><div id="joy"><i></i></div><div id="tb"><button data-k="KeyE" data-t="touch_e"></button><button data-k="KeyR" data-t="touch_r"></button><button data-k="KeyM" data-t="touch_m"></button><button data-k="KeyB" data-t="touch_b"></button><button data-k="KeyF" data-t="touch_f"></button><button data-k="Escape">Ⅱ</button></div></div>
+</div>
+<div id="big" hidden><canvas id="bm"></canvas><button id="bmX" class="x" aria-label="close">×</button></div>
+<div id="dlg" hidden><div id="dlgB"></div></div>
+<div id="fade"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

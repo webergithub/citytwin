@@ -21,9 +21,16 @@ if (kd == 0 || kd == 3 || kd == 6 || kd == 14) {
   wall *= mix(.68, 1., smoothstep(-.3, 2.2, y));
   bool party = (fg & 1) == 1 && (fg & 64) == 0; bool side = (fg & 65) == 65; float top = fl * H; bool front = gl_FrontFacing;
   if (kd == 6) { // 玻璃幕墙
-    vec2 g = vec2(1.5, 1.6); vec2 c = vec2(u, y) / g, f = fract(c), id = floor(c); float m = max(smoothstep(.05 + fw, .05 - fw, min(f.x, 1. - f.x) * g.x), smoothstep(.07 + fw, .07 - fw, min(f.y, 1. - f.y) * g.y)); float sp = step(.5, fract(floor(y / 1.6) * .5)); 
-    vec3 gc = mix(vec3(.05, .09, .12), vec3(.09, .13, .13), h1); gc *= .7 + .6 * h21(id + sd); gc = mix(gc, gc * .5 + bc * .12, sp * step(.3, h2)); float far = smoothstep(.4, 1.6, fw); bc = mix(mix(gc, vec3(.42), m * .8), gc * .86 + vec3(.05), far); bR = mix(.07, .5, m); bM = .35;
-    if (sd > 249.) { bc = vec3(.012, .02, .05) + .12 * m; bR = .15; } else { float lit = step(1. - .34 * uNight, h21(id * vec2(1., .5) + sd * 3.)); bE = vec3(1., .82, .56) * lit * (1. - m) * .14 * uNight; }
+    // 四种立面: 0 单元式玻璃 1 横向带窗 2 玻璃与实板错拼 3 竖向遮阳片; 层高 3.6, 底层是通高大堂; 室内按视差画出天花与灯带
+    int ty = sd > 249. ? 0 : h2 < .3 ? 0 : h2 < .56 ? 1 : h2 < .8 ? 2 : 3; bool lob = y < 4.; float FH2 = lob ? 4. : 3.6, fy = lob ? y : mod(y - 4., 3.6), fi = lob ? 0. : floor((y - 4.) / 3.6) + 1., gx = lob ? 2.4 : ty == 2 ? 1.2 : 1.5, cx = u / gx, ix = floor(cx), ex = (.5 - abs(fract(cx) - .5)) * gx; float hc = h21(vec2(ix, fi) + sd);
+    vec3 T = vec3(-Nw.z, 0., Nw.x); vec2 vt = vec2(dot(Vw, T), Vw.y) / max(-dot(Vw, Nw), .15); vec3 pan = bc * (.8 + .3 * n1) * mix(1., .72, smoothstep(.45, .95, n2) * .5);
+    float spn = lob ? .0 : ty == 1 ? 1.25 : .55, m = max(smoothstep(.032 + fw, .032 - fw, ex), smoothstep(.05 + fw, .05 - fw, min(abs(fy - spn), FH2 - fy))); float solid = step(fy, spn); if (ty == 2 && !lob && h21(vec2(ix * 1.7 + sd, fi * .37)) > .56) solid = 1.;
+    vec3 tint = mix(vec3(.050, .078, .092), vec3(.070, .092, .086), h1); vec2 q = vec2(u, fy) + vt * 1.6; float cel = smoothstep(FH2 - .5, FH2 - .35, q.y), lamp = step(abs(fract(q.x / 2.4) - .5), .10) * cel; float occ = step(1. - .55 * uNight, h21(vec2(floor(ix / 4.) + sd * 3., fi))) ; float desk = smoothstep(.1, .0, q.y - .75 - .5 * vno(vec2(q.x * 1.6, fi * 7. + sd))) * .5;
+    vec3 gi = tint * (.65 + .5 * vno(vec2(q.x * .7, fi * 3.7 + sd))) * (1. - desk) + cel * vec3(.055, .06, .06) + lamp * vec3(.35, .34, .30) * .5; float bl = step(.72, hc) * step(FH2 - 2.6 * fract(hc * 7.3), fy); gi = mix(gi, vec3(.26, .265, .255), bl * .75); if (lob) gi = gi * 1.3 + vec3(.05, .04, .028) * smoothstep(3.4, 1., q.y);
+    vec3 sp = ty == 0 || ty == 3 ? mix(tint * .7, bc * .16, .4) : pan; sp *= ty == 1 ? 1. - .3 * smoothstep(.02 + fw, .0, abs(fract(u / 3.) - .5) * -3. + 1.5) : 1.; vec3 o = mix(gi, sp, solid); vec3 mc = h3 < .5 ? vec3(.09, .095, .10) : vec3(.42, .43, .43); o = mix(o, mc, m * (ty == 1 && solid > .5 ? .25 : 1.));
+    if (ty == 3 && !lob) { float r = abs(vt.x) * .38, s = vt.x > 0. ? fract(cx) * gx : (1. - fract(cx)) * gx; float fin = smoothstep(min(r, gx * .9) + .05 + fw, min(r, gx * .9) + .05 - fw, s); o = mix(o, pan * (vt.x > 0. ? .62 : 1.), fin); solid = max(solid, fin); }
+    float cov = ty == 1 ? .35 : ty == 2 ? .5 : ty == 3 ? .4 : .12, far = smoothstep(.5, 2.2, fw); o = mix(o, mix(tint * 1.25, pan, cov), far); float gls = mix((1. - solid) * (1. - m), 1. - cov, far); bc = o; bR = mix(.6, .06, gls); bM = .35 * gls;
+    if (sd > 249.) { bc = vec3(.012, .02, .05) + .12 * m; bR = .15; } else bE = vec3(1., .88, .68) * occ * uNight * gls * mix(.12 + .8 * lamp + .12 * cel, .16, far) * (lob ? 1.8 : 1.);
   } else if (!front || party || y > top + .02 || y < .0) {
     if (party && !stone && !brick) wall = mix(wall, vec3(.40, .34, .30) * lay(4, vec2(u, y) / 3.), .35 + .4 * h2); if (y > top + .02 && front) { wall *= .97; } if (!front) wall *= .7; bc = wall;
   } else {

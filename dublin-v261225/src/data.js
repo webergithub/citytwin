@@ -6,6 +6,7 @@ export { SKIP };
 async function gz(name, prog) {
   const r = await fetch(`${base}data/${name}.gz`); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
   let buf = await r.arrayBuffer(); const u = new Uint8Array(buf, 0, 2); // 有的服务器会自动解压 .gz
+  if (/html/i.test(r.headers.get('content-type') || '')) throw new Error(`${name}: 返回的是网页, 文件不存在`);   // 主站对不存在的路径也回 200 + 主页
   if (u[0] === 0x1f && u[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   prog && prog(name); return buf;
 }
@@ -35,6 +36,8 @@ export async function loadWorld(prog, homeLL) {
     trees: { n: nt, x: pts(new Uint16Array(tre, 0, nt), X0, world.meta.qx), z: pts(new Uint16Array(tre, nt * 2, nt), Z0, world.meta.qz), k: new Uint8Array(tre, nt * 4, nt), s: new Uint8Array(tre, nt * 5, nt) },
     places: { n: np, x: pts(new Uint16Array(plc, 0, np), X0, world.meta.qx), z: pts(new Uint16Array(plc, np * 2, np), Z0, world.meta.qz), c: new Uint8Array(plc, np * 4, np) },
     names: g.names, roads: g.roads.map((r) => ({ c: r[0], w: r[1] / 10, f: r[2], n: r[3], p: undelta(r[4]) })), rails: g.rails.map((r) => ({ c: r[0], b: r[1], n: r[2], p: undelta(r[3]) })), coast: g.coast.map(undelta), ferries: g.ferries.map((f) => ({ n: f[0], p: undelta(f[1]) })), _: 0, walls: g.walls.map((w) => ({ c: w[0], p: undelta(w[1]) })), ponds: g.ponds.map((p) => p.map(undelta)) });
+  // 高速公路主线: 靠中央分隔带一侧加混凝土护栏 (c=5)
+  const med = world.meta.drive === 'left' ? 1 : -1; for (const r of world.roads) if (r.c === 0 && r.w >= 12 && !(r.f & 1)) { const o = (r.w / 2 + .8) * med, q = new Float32Array(r.p.length), p = r.p; for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), b = Math.min(p.length - 2, i + 2), dx = p[b] - p[a], dz = p[b + 1] - p[a + 1], l = Math.hypot(dx, dz) || 1; q[i] = p[i] - dz / l * o; q[i + 1] = p[i + 1] + dx / l * o; } world.walls.push({ c: 5, p: q }); }
   pondGrid();
   for (const f of FIX) { f.i = world.mosques.length; world.mosques.push(f); }
 }

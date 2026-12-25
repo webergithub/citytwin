@@ -51,3 +51,5 @@ export function frontDetail(g, o, Pw, u, n) {
   // 店外斜面货架: 水果或鲜花
   if (o.S !== 5 && r(35) < (EXTRA.stand[o.c] || 0)) { const L = o.c === 6 ? FRUIT : FLOWER, dl = o.S === 1 ? 1 : 0, m = w * .5 - .85, s0 = dl ? .3 : w - .3 - m; if (L >= 0 && m > 1) { const D = .95, y = yg + 1.02, z = yg + .5, a = P(s0, .12), b = P(s0 + m, .12), c = P(s0 + m, D), d = P(s0, D); g.set(K.GOODS, [L, 0, 0]); const nn = [n[0] * .5, .86, n[1] * .5], sl = Math.hypot(.83, .52); const i = g.v(a[0], y, a[1], ...nn, 0, sl); g.v(b[0], y, b[1], ...nn, m, sl); g.v(c[0], z, c[1], ...nn, m, 0); g.v(d[0], z, d[1], ...nn, 0, 0); g.t(i, i + 1, i + 2); g.t(i, i + 2, i + 3); plain([120, 84, 52]); slab(g, P, s0 - .03, s0 + m + .03, D - .03, D + .02, z - .22, z + .04); g.set(K.PLAIN, [60, 74, 52]); g.wall(...d, ...c, yg - .3, z - .22); g.wall(...c, ...b, yg - .3, z - .05); g.wall(...a, ...d, yg - .3, z - .05); } }
 }
+/* 独立标志牌上的一行字 (路牌/校牌): P(s, d) 与墙同约定, em 为字高系数 */
+export function signText(g, str, fi, h, sc, yc, d, P, col, pal, maxW, fl = 0) { const T = layout(str, fi); word(g, T, Math.min(h / T.cap, maxW / T.w), sc, yc, d, P, col, pal, fl); }

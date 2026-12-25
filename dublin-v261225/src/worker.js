@@ -89,7 +89,7 @@ function buildTile(ti, detail, rec, shops) {
         const n = P.length, skip = P.map(() => false); const LL = P.map((p, i) => Math.hypot(P[(i + 1) % n][0] - p[0], P[(i + 1) % n][1] - p[1]));
         if (n === 4) { const pr = [0, 1].filter((i) => (fl[i] & 1) && (fl[i + 2] & 1)); const one = [0, 1, 2, 3].filter((i) => fl[i] & 1); let k = pr.length === 1 ? pr[0] : one.length === 1 ? one[0] : b.roof === 2 ? (LL[0] + LL[2] < LL[1] + LL[3] ? 0 : 1) : -1; if (k >= 0) { skip[k] = true; if (pr.length === 1 || b.roof === 2) skip[(k + 2) % 4] = true; } }
         b.gab = P.map((p, i) => skip[i] ? [p, P[(i + 1) % n], LL[i]] : null).filter(Boolean);
-        g.set(K.TILE, b.rc, 1, b.seed); const sl = b.kind === 1 ? Math.min(2, b.rh / Math.max(1, Math.min(...LL.filter((l) => l > 1)) / 2)) : b.cls === 9 ? 1.05 : A > 900 ? .3 : A > 380 ? .42 : b.geo ? .5 + rnd(2) * .12 : .6 + rnd(2) * .16; b.ridge = hipRoof(g, P, b.kind === 1 ? wtop : top, sl, skip, kind, b.wc, b.geo ? .04 : A < 40 ? .16 : .34);
+        g.set(K.TILE, b.rc, 1, b.seed); const sl = b.kind === 1 ? Math.min(2, b.rh / Math.max(1, Math.min(...LL.filter((l) => l > 1)) / 2)) : b.cls === 9 ? 1.05 : A > 900 ? .3 : A > 380 ? .42 : b.geo ? .5 + rnd(2) * .12 : .6 + rnd(2) * .16, cap = b.kind === 1 || b.cls === 9 ? 9 : 9.6 / Math.max(4, A / Math.max(...LL)); b.ridge = hipRoof(g, P, b.kind === 1 ? wtop : top, Math.min(sl, cap), skip, kind, b.wc, b.geo ? .04 : A < 40 ? .16 : .34);
       } else flat(g, b.rings, (b.kind === 1 && b.roof ? wtop : top) - (parapet ? .1 : 0), b.cls === 11 ? K.METAL : K.FLAT, b.rc);
       if (b.kind === 0 && b.cls < 10) { g.vs = VS; massing(g, b, rnd, y0, top, kind); g.vs = 1; }
     } else if (b.kind === 0 && b.cls < 10) details(g, b, rnd, y0, top, isTiled, ox, oz);

@@ -1,0 +1,6 @@
+duckdb
+shapely
+numpy
+scipy
+rasterio
+pillow

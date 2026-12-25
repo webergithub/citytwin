@@ -1,0 +1,25 @@
+import * as THREE from 'three';
+import { Geo, K } from './geo.js';
+import { toMesh } from './buildings.js';
+import { world, terrainH, shore } from './data.js';
+import { cityBridges } from './city/bridges.js';
+/* 桥梁: 地标桥手工参数化, 其余 is_bridge 路段自动生成桥面/护栏/桥墩; deckAt() 供行走与车辆贴合 */
+const decks = [], grid = new Map(), C = 60;
+const len = (p) => { let L = 0; for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return L; };
+function resample(p, step) { const o = []; for (let i = 0; i + 3 < p.length; i += 2) { const L = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.round(L / step)); for (let k = 0; k < n; k++) o.push([p[i] + (p[i + 2] - p[i]) * k / n, p[i + 1] + (p[i + 3] - p[i + 1]) * k / n]); } o.push([p[p.length - 2], p[p.length - 1]]); return o; }
+function addDeck(pts, w) { const d = { pts, w }; decks.push(d); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], r = w / 2 + 1; for (let u = Math.floor((Math.min(a[0], b[0]) - r) / C); u <= Math.floor((Math.max(a[0], b[0]) + r) / C); u++) for (let v = Math.floor((Math.min(a[2], b[2]) - r) / C); v <= Math.floor((Math.max(a[2], b[2]) + r) / C); v++) { const k = u * 10007 + v; (grid.get(k) || grid.set(k, []).get(k)).push([a, b, w]); } } }
+export function deckAt(x, z, y = 1e9) { let h = -1e9; for (const [a, b, w] of grid.get(Math.floor(x / C) * 10007 + Math.floor(z / C)) || []) { const dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz || 1, t = ((x - a[0]) * dx + (z - a[2]) * dz) / L2; if (t < -.02 || t > 1.02) continue; const d = Math.abs((x - a[0]) * dz - (z - a[2]) * dx) / Math.sqrt(L2); if (d > w / 2) continue; const q = a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, t)); if (q <= y + 1.6 && q > h) h = q; } return h; }
+export const groundH = (x, z, y = 1e9) => Math.max(terrainH(x, z), deckAt(x, z, y));
+export const onDeck = (x, z, y = 1e9) => deckAt(x, z, y) > terrainH(x, z) + .3;
+export function makeBridges(scene, mat, low) {
+  const out = (g, ox, oz) => { const m = toMesh(g.out(), mat, ox, oz, 1 / g.Q); scene.add(m); return m; };
+  const rel = (g, ox, oz, pts, w, { road = true, rail = [170, 172, 174], thick = 1, pier = true, walk = 1.6 } = {}) => { const P = pts.map((p) => [p[0] - ox, p[1], p[2] - oz]); const inner = Math.max(1.5, w - walk * 2);
+    if (road) { g.set(K.PLAIN, [176, 172, 164]); g.strip(P, w, K.PLAIN, thick); g.set(K.ROAD, [90, 90, 92], 1, 0, 0, inner); g.strip(P.map((p) => [p[0], p[1] + .02, p[2]]), inner, K.ROAD); } else { g.set(K.FLAT, [176, 172, 164]); g.strip(P, w, K.FLAT, thick); }
+    for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / L, nz = (b[0] - a[0]) / L; for (const s of [-1, 1]) { const o = s * (w / 2 - .12); g.set(K.METAL, rail, 1, 200); g.wall(a[0] + nx * o, a[2] + nz * o, b[0] + nx * o, b[2] + nz * o, a[1], a[1] + 1.1, 0, a[1], b[1] + 1.1); } }
+    if (pier) { let acc = 14; for (let i = 0; i < P.length - 1; i++) { const a = P[i], L = Math.hypot(P[i + 1][0] - a[0], P[i + 1][2] - a[2]); acc += L; if (acc < 28) continue; const wx = a[0] + ox, wz = a[2] + oz, gy = Math.max(terrainH(wx, wz), -4); if (a[1] - gy > 3.4) { acc = 0; g.set(K.PLAIN, [168, 164, 156]); const dx = (P[i + 1][0] - a[0]) / (L || 1), dz = (P[i + 1][2] - a[2]) / (L || 1); g.box(a[0], a[2], .8, w * .3, gy - 3, a[1] - thick, [dx, dz], false); g.box(a[0], a[2], .95, w * .46, a[1] - thick - 1.2, a[1] - thick + .05, [dx, dz]); } } } };
+  const info = cityBridges({ rel, out, addDeck, terrainH, shore, world, len, resample });
+  const mid = (p) => { const k = p.length >> 2; return p.length > 4 ? [p[k * 2], p[k * 2 + 1]] : [(p[0] + p[2]) / 2, (p[1] + p[3]) / 2]; }, mine = (r) => info.covered && info.covered(...mid(r.p)); const items = []; for (const r of world.roads) if ((r.f & 1) && !mine(r) && r.c !== 10 && len(r.p) > 7) items.push([r.p, r.w + (r.c <= 5 ? 2.4 : .6), r.c <= 7]); for (const r of world.rails) if (r.b && r.c !== 3 && len(r.p) > 7 && !(info.rail && info.rail.has(r)) && !mine(r)) items.push([r.p, 4.4, false]);
+  const cells = new Map(); for (const it of items) { const k = Math.floor(it[0][0] / 800) * 1000 + Math.floor(it[0][1] / 800); (cells.get(k) || cells.set(k, []).get(k)).push(it); }
+  for (const L of cells.values()) { const ox = Math.floor(L[0][0][0] / 800) * 800 + 400, oz = Math.floor(L[0][0][1] / 800) * 800 + 400, g = new Geo(8000, 20); for (const [p, w, road] of L) { const S = resample(p, 9), n = S.length - 1, h0 = terrainH(...S[0]), h1 = terrainH(...S[n]); let wet = false; for (const q of S) if (shore(...q) < -4) wet = true; const LL = len(p), top = wet ? Math.max(h0, h1) + (LL > 700 ? 14 : LL > 200 ? 3 : 1) : 0; const pts = S.map((q, i) => { const u = i / n, e = Math.min(1, Math.min(u, 1 - u) / .3), b = h0 + (h1 - h0) * u; return [q[0], Math.max(b + .12, top * e * (2 - e), wet ? 0 : Math.min(b + 3, terrainH(...q) + .12)), q[1]]; }); rel(g, ox, oz, pts, w, { road, walk: w > 8 ? 1.2 : .35, thick: w > 6 ? 1 : .5 }); addDeck(pts, w); } if (g.n) out(g, ox, oz); }
+  return info;
+}

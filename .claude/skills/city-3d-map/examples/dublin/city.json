@@ -1,0 +1,17 @@
+{
+  "id": "dublin",
+  "name": ["都柏林", "Dublin"],
+  "lon0": -6.2592,
+  "lat0": 53.3473,
+  "bounds": [-4400, -4400, 5200, 4000],
+  "tile": 400,
+  "outerKm": 18,
+  "quay": 2.6,
+  "tidalMax": 4.2,
+  "release": "2026-12-16.0",
+  "tz": "Europe/Dublin",
+  "solarNoon": 13.42,
+  "drive": "left",
+  "cloud": 0.46,
+  "scene": null
+}

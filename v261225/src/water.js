@@ -15,9 +15,9 @@ float ds = length(vWP - cameraPosition); float t = uTime; vec2 cur = vec2(.25, .
 vec2 qw = q + (vec2(vno(q / 61.), vno(q / 61. + 40.)) - .5) * 9.; const mat2 r1 = mat2(.8, .6, -.6, .8), r2 = mat2(.36, .93, -.93, .36), r3 = mat2(.94, -.34, .34, .94);
 vec3 a = texture(tW, qw / 9.3 + cur * .11).xyz + texture(tW, r1 * qw / 5.9 - cur * .13).xyz * .7 - .85, b = texture(tW, r2 * qw / 23.7 - cur.yx * .035 + .3).xyz + texture(tW, r3 * qw / 37.1 + cur * .03).xyz - 1., c = texture(tW, r1 * qw / 113. + cur * .012).xyz + texture(tW, r2 * qw / 71. - cur * .016).xyz - 1., e = texture(tW, r3 * q / 710. + .7 + cur * .002).xyz - .5; b *= .7; c *= .7;
 float gust = .45 + 1.1 * smoothstep(.25, .75, fbm(q / 260. + t * .004));
-float f1 = 1. - smoothstep(30., 260., ds), f2 = 1. - smoothstep(150., 1100., ds), f3 = 1. - smoothstep(600., 3500., ds); vec2 wn = a.xy * .5 * f1 + b.xy * .36 * f2 + c.xy * .13 * f3 + e.xy * .035; float calm = mix(.45, 1., smoothstep(2., 60., s)); wn *= calm * gust;
+float f1 = 1. - smoothstep(30., 260., ds), f2 = 1. - smoothstep(150., 1100., ds), f3 = 1. - smoothstep(600., 3500., ds); vec2 wn = a.xy * .30 * f1 + b.xy * .30 * f2 + c.xy * .13 * f3 + e.xy * .035; float calm = mix(.45, 1., smoothstep(2., 60., s)); wn *= calm * gust;
 float rgh = mix(.09, .36, smoothstep(40., 1600., ds)) * (.8 + .3 * gust); float depth = smoothstep(0., 55., s); vec3 col = mix(vec3(.030, .085, .080), vec3(.006, .026, .040), depth); col = mix(col, vec3(.010, .034, .036), step(vWP.x, 200.) * step(vWP.z, -200.) * .6);
-float fo = smoothstep(2.2, 0., s + b.z * 3.) * smoothstep(.36, .62, vno(q * 2.6 + t * .3) + a.z * .5) * f2; float cap = smoothstep(.52, .72, a.z * .8 + b.z * .7 + c.z * .5) * f1 * depth * .35; fo = max(fo * .8, cap);
-diffuseColor.rgb = mix(col, vec3(.55), fo); rgh = mix(rgh, .8, fo);`, rough: 'roughnessFactor = rgh;', normal: 'normal = normalize((viewMatrix * vec4(normalize(vec3(-wn.x, 1., -wn.y)), 0.)).xyz);' });
+float fo = smoothstep(2., 0., s + b.z * 2.) * smoothstep(.40, .66, fbm(q * 1.7 + t * .25)) * f2 * .6;
+diffuseColor.rgb = mix(col, vec3(.5), fo); rgh = mix(rgh, .8, fo);`, rough: 'roughnessFactor = rgh;', normal: 'vec3 wN = normalize(vec3(-wn.x, 1., -wn.y)), wV = normalize(vWP - cameraPosition), wR = reflect(wV, wN); if (wR.y < .04) { wR.y = .04 + (.04 - wR.y) * .3; wN = normalize(normalize(wR) - wV); } normal = normalize((viewMatrix * vec4(wN, 0.)).xyz);' });
   const w = new THREE.Mesh(g, m); w.receiveShadow = false; w.frustumCulled = false; scene.add(w); return w;
 }

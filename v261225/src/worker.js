@@ -56,7 +56,7 @@ function hipRoof(g, P, y, slope, skip, wallK, wc, over = .4) {
 const SIGNC = [[176, 40, 36], [28, 70, 140], [24, 110, 80], [230, 180, 50], [40, 40, 44], [235, 235, 230], [120, 40, 110], [210, 100, 30]];
 function buildTile(ti, detail) {
   const g = new Geo(detail ? 30000 : 16000); const ox = X0 + (ti % NTX + .5) * TILE, oz = Z0 + ((ti / NTX | 0) + .5) * TILE;
-  const all = [...records(ti)]; for (const b of all) if (b.minh > 0) { // 悬空部件: 下方无支撑则落地
+  const all = [...records(ti)].filter((b) => { const p = b.rings[0][0]; return !D.skip.some((s) => Math.hypot(p[0] + ox - s[0], p[1] + oz - s[1]) < s[2] + 6); }); for (const b of all) if (b.minh > 0) { // 悬空部件: 下方无支撑则落地
     let x = 0, z = 0; for (const p of b.rings[0]) { x += p[0]; z += p[1]; } x /= b.rings[0].length; z /= b.rings[0].length; if (!all.some((o) => o !== b && o.minh < b.minh && o.h >= b.minh - 1.2 && inside(o.rings[0], x, z))) b.minh = 0; }
   for (const b of all) {
     const R = b.rings[0], y0 = b.base, top = y0 + b.h, rnd = (k) => hash(b.id * 31 + k); const old = b.cls === 14 || b.cls === 9;

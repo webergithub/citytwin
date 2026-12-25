@@ -15,6 +15,9 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, fogFactor); }
 #endif`;
+// AgX + 提对比/饱和的调色 (胶片感, 避免灰蒙)
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  vec3 c = clamp(AgXToneMapping(color), 0., 1.); c = pow(c, vec3(1.2)); float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, 1.28), 0.); c *= mix(vec3(.985, .995, 1.03), vec3(1.03, 1.005, .955), smoothstep(.02, .55, l)); return clamp(c * 1.1, 0., 1.); }`);
 const LN = 10;
 async function atlas(url, srgb) {
   const im = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const S = im.width, c = new OffscreenCanvas(S, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, S, im.height).data;

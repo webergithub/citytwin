@@ -12,10 +12,12 @@ export function makeWater(scene) {
   patch(m, { key: 'water', vpars: 'varying vec3 vWP;', vmain: 'vWP = (modelMatrix * vec4(transformed, 1.)).xyz;', pars: 'varying vec3 vWP; uniform sampler2D tW, uSdf; uniform vec4 uBounds; uniform float uSdfR; uniform vec2 uSdfS;', color: /* glsl */`
 vec2 q = vWP.xz; vec2 su = (q - uBounds.xy) / uBounds.zw; float s = 63.; if (su.x > 0. && su.x < 1. && su.y > 0. && su.y < 1.) { s = -(texture(uSdf, (q - uBounds.xy) / uSdfR / uSdfS + .5 / uSdfS).r * 255. - 128.) * .5; }
 float ds = length(vWP - cameraPosition); float t = uTime; vec2 cur = vec2(.25, .97) * t;
-vec3 a = texture(tW, q / 9.3 + cur * .11).xyz - .5, b = texture(tW, q.yx / 23.7 - cur.yx * .035 + .3).xyz - .5, c = texture(tW, q / 83. + cur * .012).xyz - .5, e = texture(tW, (q + q.yx * .3) / 410. + .7 + cur * .002).xyz - .5;
-float f1 = 1. - smoothstep(60., 420., ds), f2 = 1. - smoothstep(300., 1800., ds), f3 = 1. - smoothstep(1200., 6000., ds); vec2 wn = a.xy * .55 * f1 + b.xy * .55 * f2 + c.xy * .42 * f3 + e.xy * .22; float calm = mix(.45, 1., smoothstep(2., 60., s)); wn *= calm * (.75 + .6 * e.z);
-float rgh = mix(.07, .3, smoothstep(80., 3500., ds)); float depth = smoothstep(0., 55., s); vec3 col = mix(vec3(.030, .085, .080), vec3(.006, .026, .040), depth); col = mix(col, vec3(.010, .034, .036), step(vWP.x, 200.) * step(vWP.z, -200.) * .6);
-float fo = smoothstep(2.2, 0., s + b.z * 3.) * smoothstep(.36, .62, vno(q * 2.6 + t * .3) + a.z * .5) * f2; float cap = smoothstep(.30, .42, a.z + b.z * .7 + c.z * .4) * f1 * depth * .5; fo = max(fo * .8, cap);
+vec2 qw = q + (vec2(vno(q / 61.), vno(q / 61. + 40.)) - .5) * 9.; const mat2 r1 = mat2(.8, .6, -.6, .8), r2 = mat2(.36, .93, -.93, .36), r3 = mat2(.94, -.34, .34, .94);
+vec3 a = texture(tW, qw / 9.3 + cur * .11).xyz + texture(tW, r1 * qw / 5.9 - cur * .13).xyz * .7 - .85, b = texture(tW, r2 * qw / 23.7 - cur.yx * .035 + .3).xyz + texture(tW, r3 * qw / 37.1 + cur * .03).xyz - 1., c = texture(tW, r1 * qw / 113. + cur * .012).xyz + texture(tW, r2 * qw / 71. - cur * .016).xyz - 1., e = texture(tW, r3 * q / 710. + .7 + cur * .002).xyz - .5; b *= .7; c *= .7;
+float gust = .45 + 1.1 * smoothstep(.25, .75, fbm(q / 260. + t * .004));
+float f1 = 1. - smoothstep(30., 260., ds), f2 = 1. - smoothstep(150., 1100., ds), f3 = 1. - smoothstep(600., 3500., ds); vec2 wn = a.xy * .5 * f1 + b.xy * .36 * f2 + c.xy * .13 * f3 + e.xy * .035; float calm = mix(.45, 1., smoothstep(2., 60., s)); wn *= calm * gust;
+float rgh = mix(.09, .36, smoothstep(40., 1600., ds)) * (.8 + .3 * gust); float depth = smoothstep(0., 55., s); vec3 col = mix(vec3(.030, .085, .080), vec3(.006, .026, .040), depth); col = mix(col, vec3(.010, .034, .036), step(vWP.x, 200.) * step(vWP.z, -200.) * .6);
+float fo = smoothstep(2.2, 0., s + b.z * 3.) * smoothstep(.36, .62, vno(q * 2.6 + t * .3) + a.z * .5) * f2; float cap = smoothstep(.52, .72, a.z * .8 + b.z * .7 + c.z * .5) * f1 * depth * .35; fo = max(fo * .8, cap);
 diffuseColor.rgb = mix(col, vec3(.55), fo); rgh = mix(rgh, .8, fo);`, rough: 'roughnessFactor = rgh;', normal: 'normal = normalize((viewMatrix * vec4(normalize(vec3(-wn.x, 1., -wn.y)), 0.)).xyz);' });
   const w = new THREE.Mesh(g, m); w.receiveShadow = false; w.frustumCulled = false; scene.add(w); return w;
 }

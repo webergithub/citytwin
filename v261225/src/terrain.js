@@ -16,7 +16,7 @@ if (wW > .004) { c += wW * vec3(.30, .28, .25) * mix(LY(9, 2.6), LY(1, 2.6), ste
 if (wG > .004) { vec3 a = mix(vec3(.052, .085, .022), vec3(.12, .118, .045), smoothstep(.35, .75, n1)) * mix(LY(3, 2.2), LY(3, 7.3), .4); a *= .75 + .5 * n2; a = mix(a, sat * .55, .18); c += wG * a; tn += wG * LN2(3, 2.2); gR += wG * .97; }
 if (wD > .004) { c += wD * vec3(.25, .21, .155) * LY(4, 3.7) * (.75 + .5 * n2); tn += wD * LN2(4, 3.7); gR += wD * .96; }
 if (wC > .004) { c += wC * mix(vec3(.035, .10, .06), vec3(.20, .06, .04), step(.5, h21(floor(P2 / 60.)))) * (.85 + .3 * n2) * LY(0, 2.); tn += wC * vec3(0, 0, 1); gR += wC * .9; }
-c *= mix(.34, 1., pow(G.a, .8)); tn = normalize(mix(vec3(0., 0., 1.), tn + vec3(0., 0., 1e-3), det));
+c = mix(c, c * sat / max(satL, .04) * (.75 + satL), (wY + wW * .5) * .45); c *= mix(.34, 1., pow(G.a, .8)); tn = normalize(mix(vec3(0., 0., 1.), tn + vec3(0., 0., 1e-3), det));
 c = mix(c, c * mix(vec3(1.), sat / max(satL, .04), .5) * (.7 + satL * .8), smoothstep(300., 1500., length(vWP - cameraPosition)) * .75);
 if (uWet > 0.) { float pu = smoothstep(.52, .62, fbm(P2 * .35 + 3.)) * uWet * (1. - wG); c *= mix(1., .55, uWet * .8); gR = mix(gR, mix(.35, .04, pu), uWet); tn = normalize(mix(tn, vec3(0., 0., 1.), pu)); }
 diffuseColor.rgb = c;

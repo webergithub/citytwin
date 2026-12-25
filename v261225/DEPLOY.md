@@ -19,7 +19,20 @@
 
 **不要把 `v261225` 合并或推送到 `main`**：推送 `main` 会触发原版本的线上部署。
 
-## 步骤
+## 访问权限
+
+2026-12-25 从外部查看：原版本 `/citytwin/` 未登录时返回 302，跳到登录页。新地址要不要同样登录，由 Weber 决定；要的话，在 nginx 里照原版本的登录规则给新路径也加上。文件放进网站目录后，新路径可能默认不需要登录。
+
+## 用脚本部署（在有服务器权限的电脑上）
+
+```bash
+SRV=用户@服务器 bash v261225/deploy/deploy.sh         # 先看，不改服务器
+SRV=用户@服务器 GO=1 bash v261225/deploy/deploy.sh    # 正式部署
+```
+
+脚本把 `dist/` 传到 `/home/ubuntu/website/citytwin-v261225/`（根据原版本的 `deploy/mac-deploy.sh` 推定，不对就用 `ROOT=` 指定），并检查原版本有没有被影响。不要用 `deploy/mac-deploy.sh` 部署新版本：它会执行 `git reset --hard`，而且部署的是原版本。
+
+## 手动步骤
 
 1. 取代码，不需要 Node，也不需要构建：
 
@@ -31,8 +44,8 @@
 2. 放到独立目录，不碰原版本目录：
 
    ```bash
-   sudo mkdir -p /var/www/citytwin-v261225
-   sudo cp -r /tmp/citytwin-v261225/v261225/dist/. /var/www/citytwin-v261225/
+   sudo mkdir -p /home/ubuntu/website/citytwin-v261225
+   sudo cp -r /tmp/citytwin-v261225/v261225/dist/. /home/ubuntu/website/citytwin-v261225/
    ```
 
 3. 在主站 opcstudio.cc 现有的 `server` 块里加（不要新建 server 块）：
@@ -40,12 +53,12 @@
    ```nginx
    location = /citytwin-v261225 { return 301 /citytwin-v261225/; }
    location /citytwin-v261225/ {
-       alias /var/www/citytwin-v261225/;
+       alias /home/ubuntu/website/citytwin-v261225/;
        index index.html;
        add_header Cache-Control "no-cache";
    }
    location /citytwin-v261225/assets/ {
-       alias /var/www/citytwin-v261225/assets/;
+       alias /home/ubuntu/website/citytwin-v261225/assets/;
        add_header Cache-Control "public, max-age=31536000, immutable";
    }
    ```
@@ -57,12 +70,12 @@
 ## 验证
 
 ```bash
-B=https://opcstudio.cc/citytwin-v261225
-curl -sI  $B/                             | head -1    # 200
-curl -s   $B/data/meta.json | head -c 60               # 以 {"lon0": 28.985 开头
-curl -sI  $B/data/buildings.bin.gz        | head -1    # 200
-curl -sI  https://opcstudio.cc/citytwin/  | head -1    # 原版本仍是 200
+B=https://opcstudio.cc
+curl -s  $B/citytwin-v261225/data/meta.json | head -c 60    # 必须以 {"lon0": 28.985 开头；需要登录时是 302
+curl -sI $B/citytwin/ | head -1                             # 原版本，和部署前一样（目前是 302）
 ```
+
+**不能只看状态码**：主站对任何不存在的路径都返回 200 和主页内容。
 
 然后用浏览器打开：能看到圣索菲亚航拍的菜单；点“出发”，能走动，左上有线索，右下有小地图；控制台没有红色报错。电脑和手机各看一次。
 
@@ -72,7 +85,7 @@ curl -sI  https://opcstudio.cc/citytwin/  | head -1    # 原版本仍是 200
 
 ## 回滚
 
-删掉第 3 步加的 `location`，执行 `sudo nginx -t && sudo systemctl reload nginx`。`/var/www/citytwin-v261225` 可以留着。原版本全程不受影响。
+删掉第 3 步加的 `location`，执行 `sudo nginx -t && sudo systemctl reload nginx`。`/home/ubuntu/website/citytwin-v261225` 可以留着。原版本全程不受影响。
 
 ## 上线后
 

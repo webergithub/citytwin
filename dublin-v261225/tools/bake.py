@@ -233,7 +233,7 @@ def rgb(c):
     if not c: return None
     c = COL.get(c.lower().strip(), c)
     try: 
-        c = c.lstrip('#'); c = ''.join(x*2 for x in c) if len(c) == 3 else c; return [int(c[i:i+2], 16) for i in (0, 2, 4)]
+        c = c.lstrip('#'); c = ''.join(x*2 for x in c) if len(c) == 3 else c; return mute([int(c[i:i+2], 16) for i in (0, 2, 4)])
     except Exception: return None
 RS = {None: 0, 'flat': 0, 'hipped': 1, 'gabled': 2, 'dome': 3, 'pyramidal': 4, 'skillion': 0, 'onion': 5, 'mansard': 1, 'round': 2, 'half_hipped': 1, 'gambrel': 2, 'saltbox': 2}
 partsBy = {}
@@ -303,6 +303,9 @@ def emit(p, kind, fl, h, minh, roof, roofh, rc, wc, cls, seed, base=None, mat=0)
                             f |= 2
                             if rcls[j] in (2, 3, 4, 6, 8): f |= 4
                             break
+                    if not f and L > 4:   # 宽人行道/前院: 再往外看一段, 中间没有别的房子才算临街
+                        far = Point(mx+nx*12, mz+nz*12); seg_ = LineString([(mx+nx*.6, mz+nz*.6), (mx+nx*12, mz+nz*12)])
+                        if any(rcls[j] < 7 and rl[j].distance(far) < 7 for j in rtree.query(far.buffer(7))) and not any(bp[j].intersects(seg_) for j in tree.query(seg_)): f |= 2
             flags.append(f)
     head = struct.pack('<BBBBHHhBBBBBBBBBBB', kind, len(rings), min(fl, 255), roof, min(int(h*10), 65535), int(minh*10), int(base*20), min(int(roofh*4), 255), *rc, *wc, cls, seed, 1 if top-base > 2 else 0, mat)
     body = b''.join(struct.pack('<B', len(r)) for r in rings)
@@ -327,7 +330,7 @@ for i, b in enumerate(B):
             if ph is None: ph = (pf or min(nfl or 3, 3))*3.6
             rf_ = RS.get(prs, 0); prh = prh or (0 if rf_ == 0 else min(ph-(pmh or 0), math.sqrt(g_.area/math.pi)*(1.0 if rf_ in (3, 5) else .7)))
             if modern and rf_ == 0: emit(g_, 0, pf or max(1, round(ph/3.6)), ph, pmh or 0, 0, 0, rgb(prc) or rc_, rgb(pfc) or wc_, CMAP.get(cls, 3), i & 255, base=bs, mat=m_)
-            else: emit(g_, 1, 1, ph, pmh or 0, rf_, prh, rgb(prc) or ST.PART_ROOF, rgb(pfc) or ST.PART_WALL, 9 if cls in ('church', 'cathedral') else 12, i & 255, base=bs)
+            else: emit(g_, 1, 1, ph, pmh or 0, rf_, prh, rgb(prc) or ST.PART_ROOF, (rgb(pfc) if pfc and rgb(pfc) and rgb(pfc)[2] <= rgb(pfc)[0] else None) or ST.PART_WALL, 9 if cls in ('church', 'cathedral') else 12, i & 255, base=bs)
         if unary_union(low).area > .55*area[i] if low else False: continue
         hgt = min(hgt, 24) if hgt and nfl is None else hgt    # 部件只覆盖塔楼/穹顶: 主体仍按整体轮廓拉起
     isM = (cls == 'mosque' or (nm and any(k in nm.lower() for k in (' camii', ' cami', 'camisi', 'mescid')))) and C.get('mosques', False)
@@ -341,9 +344,9 @@ for i, b in enumerate(B):
     solid = p.area/max(p.convex_hull.area, 1); 
     roof = RS.get(rsh, 0) if rsh else ST.roof(cls, area[i], fl, solid, red, rs)
     wc, rc, mat = ST.look(p.centroid, cls, area[i], fl, roof, (r_, g__, b_), rs)
-    rc = mute(rgb(rcol)) or rc; wc = mute(rgb(fcol)) or wc
+    rc = rgb(rcol) or rc; wc = rgb(fcol) or wc
     if fmat in ('brick',): mat = 1; wc = rgb(fcol) or ST.pick(ST.BRICK, rs)
-    if fmat in ('stone', 'marble', 'granite', 'limestone', 'sandstone'): mat = 2; wc = rgb(fcol) or ST.pick(ST.GRANITE, rs)
+    if fmat in ('stone', 'marble', 'granite', 'limestone', 'sandstone'): mat = 2; fc_ = rgb(fcol); wc = fc_ if fc_ and fc_[2] <= fc_[0] else ST.pick(ST.GRANITE, rs)   # slategray 之类的蓝灰不可信
     if fmat in ('glass',): mat = 3
     h = hgt if hgt and hgt > 2.2 else fl*ST.FLOOR_H(fl)+.5
     if hgt and hgt > 2.2 and not nfl: fl = max(1, round(h/3.3))
@@ -352,10 +355,10 @@ for i, b in enumerate(B):
     # 历史石构: 宫殿/学校(medrese)/车站/澡堂
     ln = (nm or '').lower()
     if cls in ('church', 'cathedral', 'chapel') or (any(k in ln for k in ST.HIST) and not any(k in ln for k in ST.NOTHIST) and mat != 3 and area[i] > 150):
-        c = 9 if cls in ('church', 'cathedral', 'chapel') else 14; mat = 2; wc = rgb(fcol) or ST.pick(ST.GRANITE, rs)
+        c = 9 if cls in ('church', 'cathedral', 'chapel') else 14; mat = 2; fc_ = rgb(fcol); wc = fc_ if fc_ and fc_[2] <= fc_[0] else ST.pick(ST.GRANITE, rs)
         if not hgt and not nfl: h = 9 if c == 9 else 12; fl = 2 if c == 9 else 3
         if c == 9 and not rsh: roof = 2
-        if roof: rc = mute(rgb(rcol)) or ST.pick(ST.SLATE, rs)
+        if roof: rc = rgb(rcol) or ST.pick(ST.SLATE, rs)
     sd_ = int(rs.randint(256))
     if roof and c < 9 and ST.SPLIT(cls, area[i], fl):
         W_ = carve(p); emit(W_[0], 0, fl, h, minh or 0, roof, rh or 0, rc, wc, c, sd_, mat=mat)

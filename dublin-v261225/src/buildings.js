@@ -9,8 +9,8 @@ if (kd == 0 || kd == 3 || kd == 6 || kd == 14) {
   float L = max(vC.a * .25, .5), H = 3.2; float u = buv.x, y = buv.y; float fl = max(vP.y, 1.); bool stone = kd == 3, brick = kd == 14, geo = (fg & 16) == 16, sub = !stone && !geo && fl < 2.5; if (stone) H = 4.6;
   float h1 = h11(sd + 1.7), h2 = h11(sd * 1.37 + 9.2), h3 = h11(sd * 2.11 + 4.4), h4 = h11(sd * .73 + 14.);
   vec3 wall = bc; float n1 = fbm(vWP.xz * .35 + y * .5 + sd), n2 = vno(vec2(dot(vWP.xz, vec2(.9, 1.1)) * 1.6, y * .22 + sd));
-  if (stone) { wall *= mix(vec3(1.), lay(5, vec2(u, y) / 2.6), .75); if (h1 < .16 && bc.r < .85) wall = mix(wall, bc * lay(6, vec2(u, y) / 3.2) * vec3(.86, .74, .66), .75); if (nearF > 0.) { tn = mix(vec3(0,0,1), layN(5, vec2(u, y) / 2.6), nearF); } }
-  else if (brick || (sub && h1 < .34 && y < H * .93 && (fg & 64) == 0)) { if (!brick) wall = vec3(.30, .105, .062) * (.8 + .5 * h2); vec2 bq = vec2(u, y) / 1.55 + sd * .37; wall *= mix(vec3(1.), lay(10, bq), .92) * vec3(1.03, .97, .84); if (nearF > 0.) tn = mix(vec3(0,0,1), layN(10, bq), nearF); }
+  if (stone) { wall *= mix(vec3(1.), lay(5, vec2(u, y) / 2.6), .75); if (h1 < .0) wall = mix(wall, bc * lay(6, vec2(u, y) / 3.2) * vec3(.86, .74, .66), .75); if (nearF > 0.) { tn = mix(vec3(0,0,1), layN(5, vec2(u, y) / 2.6), nearF); } }
+  else if (brick || (sub && h1 < .34 && y < H * .93 && (fg & 64) == 0)) { if (!brick) wall = vec3(.30, .105, .062) * (.8 + .5 * h2); vec2 bq = vec2(u, y) / 1.55 + sd * .37; vec3 bt = lay(10, bq); bt = mix(vec3(dot(bt, vec3(.35, .5, .15))), bt, .38) * 1.18; wall *= mix(vec3(1.), bt, .94); if (nearF > 0.) tn = mix(vec3(0,0,1), layN(10, bq), nearF); }
   else { wall *= mix(vec3(1.), lay(4, vec2(u, y) / 3.7 + sd), .42); if (nearF > 0.) tn = mix(vec3(0,0,1), layN(4, vec2(u, y) / 2.3), nearF * .7); }
   wall *= .84 + .3 * n1; wall *= mix(1., brick ? .84 : .72, smoothstep(.45, .95, n2) * (.35 + .4 * h4)); // 雨痕
   wall *= mix(.68, 1., smoothstep(-.3, 2.2, y));
@@ -22,7 +22,7 @@ if (kd == 0 || kd == 3 || kd == 6 || kd == 14) {
   } else if (!front || party || y > top + .02 || y < .0) {
     if (party && !stone && !brick) wall = mix(wall, vec3(.40, .34, .30) * lay(4, vec2(u, y) / 3.), .35 + .4 * h2); if (y > top + .02 && front) { wall *= .97; } if (!front) wall *= .7; bc = wall;
   } else {
-    float flo = min(floor(y / H), fl - 1.), fy = y - flo * H; bool gfl = flo < .5; bool shop = gfl && !stone && ((fg & 4) == 4 || ((fg & 2) == 2 && mod(sd, 100.) < 35.)) && fl > 1. ;
+    float flo = min(floor(y / H), fl - 1.), fy = y - flo * H; bool gfl = flo < .5; bool shop = gfl && !stone && ((fg & 4) == 4 || ((fg & 2) == 2 && mod(sd, 100.) < (geo ? 9. : 35.))) && fl > 1. ;
     float tw = stone ? mix(3., 4.4, h1) : mix(2.35, 3.7, h1); if (geo) tw = 2.45; if (sub) tw = mix(2.9, 3.9, h1); if ((fg & 8) == 8) tw = 2.6; if (shop) tw = 4.8; float nb = max(1., floor((L - .3) / tw)); if (side) nb = 1.; float bw = L / nb; float id = floor(u / bw); float x = u - (id + .5) * bw; float ch = h21(vec2(id + sd * 1.7, flo + sd * .31));
     vec3 T = vec3(-Nw.z, 0., Nw.x); vec2 vt = vec2(dot(Vw, T), Vw.y) / max(-dot(Vw, Nw), .12); 
     if (shop) {
@@ -43,7 +43,7 @@ if (kd == 0 || kd == 3 || kd == 6 || kd == 14) {
     } else {
       float ww = min(stone ? mix(1.1, 1.7, h2) : mix(1.05, 2.05, h2), bw * .74), wh = stone ? 2.3 : mix(1.35, 1.8, h3), sy = stone ? 1.15 : mix(.75, 1.02, h4); if (side) ww = min(.6, bw * .6); if ((fg & 8) == 8) { ww = min(1.2, bw * .4); wh = 2.6; sy = 1.2; if (flo < fl - 1.5) { ww = .7; wh = 1.5; } }
       if (geo) { ww = min(1.12, bw * .62); wh = gfl ? 1.95 : flo < 1.5 ? 2.15 : flo < 2.5 ? 1.72 : 1.22; sy = gfl ? .72 : flo < 1.5 ? .38 : .62; } bool bay = (fg & 64) == 64; if (sub) { ww = min(mix(1.25, 2.3, h2), bw * .7); wh = mix(1.15, 1.4, h3); sy = .88; } if (bay) { ww = bw * .86; wh = 1.6; sy = .72; }
-      bool gd = geo && gfl && id < .5 && (fg & 2) == 2 && L > 4.4; bool door = gd || (!geo && gfl && !stone && !bay && abs(id - floor(nb * .5)) < .5 && (fg & 2) == 2 && !side); if (door) { sy = -.05; wh = 2.15; ww = min(1.05, bw * .6); if (gd) { sy = 0.; wh = 3.02; ww = 1.5; } }
+      float per = max(3., floor(7.6 / bw + .5)); bool gd = geo && gfl && mod(id, per) < .5 && (id < .5 || id + 1.5 < nb) && (fg & 2) == 2 && L > 4.4; bool door = gd || (!geo && gfl && !stone && !bay && abs(id - floor(nb * .5)) < .5 && (fg & 2) == 2 && !side); if (door) { sy = -.05; wh = 2.15; ww = min(1.05, bw * .6); if (gd) { sy = 0.; wh = 3.02; ww = 1.5; } }
       bool arch = (stone && (fg & 8) == 0 ? h1 > .45 : stone) || gd; vec2 c = vec2(x, fy - sy - wh * .5), h = vec2(ww, wh) * .5;
       #define RECT(q) (arch && (q).y > h.y - h.x ? length((q) - vec2(0., h.y - h.x)) - h.x : max(abs((q).x) - h.x, abs((q).y) - h.y))
       bool has = door || geo || bay || h21(vec2(id * 3.1 + sd, flo * 1.3)) > (stone ? 0. : .05); float d = has ? RECT(c) : 1.; float w = smoothstep(fw, -fw, d); float dep = stone ? .4 : geo ? .13 : .11; vec2 c2 = c + vt * dep; float d2 = RECT(c2); float in2 = smoothstep(fw, -fw, d2);
@@ -59,7 +59,7 @@ if (kd == 0 || kd == 3 || kd == 6 || kd == 14) {
       float cov = has ? ww * wh / (bw * H) : 0.; float far = smoothstep(.35, 1.5, fw); vec3 av = mix(wall, mix(vec3(.04, .05, .055), vec3(.3), .28), cov); bc = mix(bc, av, far); bR = mix(bR, .8, far); bE = mix(bE, lc * lit * cov * uNight * .42, far);
     }
   }
-} else if (kd == 1) { vec2 q = vec2(buv.x, buv.y) / 2.1; bool slt = bc.b > bc.r * .96; vec3 tx = slt ? lay(11, q * .82) : lay(7, q); float n = fbm(vWP.xz * .5 + sd); float far = smoothstep(.12, .7, fw); bc *= mix(mix(vec3(1.), tx, .85), vec3(1.), far) * (.72 + .5 * n); bc = mix(bc, vec3(.13, .13, .09), smoothstep(.66, .92, fbm(vWP.xz * 1.1 + 40.)) * .3); tn = mix(vec3(0,0,1), slt ? layN(11, q * .82) : layN(7, q), 1. - far); bR = slt ? .58 : .85; }
+} else if (kd == 1) { vec2 q = vec2(buv.x, buv.y) / 2.1; bool slt = bc.b > bc.r * .96; vec3 tx = slt ? lay(11, q * .82) * vec3(.95, 1., .93) : lay(7, q); float n = fbm(vWP.xz * .5 + sd); float far = smoothstep(.12, .7, fw); bc *= mix(mix(vec3(1.), tx, .85), vec3(1.), far) * (.72 + .5 * n); bc = mix(bc, vec3(.13, .13, .09), smoothstep(.66, .92, fbm(vWP.xz * 1.1 + 40.)) * .3); tn = mix(vec3(0,0,1), slt ? layN(11, q * .82) : layN(7, q), 1. - far); bR = slt ? .58 : .85; }
 else if (kd == 2) { float n = fbm(vWP.xz * .4 + sd), m = fbm(vWP.xz * 2.3); bc *= (.62 + .55 * n) * (.85 + .25 * m) * mix(vec3(1.), lay(4, vWP.xz / 5.), .5); bR = .95; }
 else if (kd == 4) { float s1 = abs(fract(buv.x / 1.15) - .5) * 1.15, s2 = abs(fract(buv.y / 2.4 + floor(buv.x / 1.15) * .5) - .5) * 2.4; float l = max(smoothstep(.06 + fw, .03, s1), smoothstep(.05 + fw, .02, s2)) * (1. - smoothstep(.15, .6, fw)); float n = fbm(vWP.xz * .6 + vWP.y * .4); bc *= (.75 + .45 * n) * (1. - .28 * l); bR = .48 + .25 * n; bM = .3; if (s1 < .12 && fw < .1) tn = vec3((fract(buv.x / 1.15) - .5) * -1.6, 0., 1.); }
 else if (kd == 5) { bc *= mix(vec3(1.), lay(4, buv / 3.), .4) * (.85 + .25 * fbm(vWP.xz * .7 + vWP.y)); }

@@ -1,0 +1,679 @@
+[
+{
+"src": "hd/comfy_cafe.jpg",
+"view": [
+318,
+-4,
+78
+],
+"w": 6,
+"d": 3.4,
+"y": 0,
+"c": [
+1,
+2,
+20
+],
+"t": "咖啡馆",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/comfy_cafe"
+},
+{
+"src": "big/cafe_HappyGoatCoffee35097840166.jpg",
+"crop": [
+0,
+0.02,
+1,
+1
+],
+"w": 7,
+"d": 3.8,
+"y": 0,
+"c": [
+1
+],
+"t": "咖啡馆",
+"by": "Ross Dunn",
+"lic": "CC BY-SA 2.0",
+"url": "https://commons.wikimedia.org/wiki/File:Happy_Goat_Coffee_(35097840166).jpg"
+},
+{
+"src": "big/cafe_InsideBridgeheadCoffeeShop.jpg",
+"crop": [
+0.25,
+0,
+1,
+0.92
+],
+"w": 5,
+"d": 3.2,
+"y": 0,
+"c": [
+1
+],
+"t": "咖啡馆",
+"by": "Ross Dunn",
+"lic": "CC BY-SA 2.0",
+"url": "https://commons.wikimedia.org/wiki/File:Inside_Bridgehead_Coffee_Shop_(29685669166).jpg"
+},
+{
+"src": "hd/bush_restaurant.jpg",
+"view": [
+92,
+-6,
+84
+],
+"w": 6,
+"d": 3.2,
+"y": 0,
+"c": [
+2
+],
+"t": "餐厅",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/bush_restaurant"
+},
+{
+"src": "hd/warm_restaurant.jpg",
+"view": [
+135,
+-6,
+84
+],
+"w": 6.5,
+"d": 3.4,
+"y": 0,
+"c": [
+2,
+5
+],
+"t": "餐厅",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/warm_restaurant"
+},
+{
+"src": "hd/cowboy_town_saloon.jpg",
+"view": [
+118,
+-2,
+84
+],
+"w": 6,
+"d": 3,
+"y": 0,
+"c": [
+3,
+2
+],
+"t": "酒馆",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/cowboy_town_saloon"
+},
+{
+"src": "hd/warm_bar.jpg",
+"view": [
+88,
+-2,
+88
+],
+"w": 6,
+"d": 3,
+"y": 0,
+"c": [
+3
+],
+"t": "酒馆",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/warm_bar"
+},
+{
+"src": "big/cafe_InteriorofDélicesPatisseri.jpg",
+"crop": [
+0.17,
+0.14,
+0.93,
+0.9
+],
+"w": 2.3,
+"d": 0.7,
+"y": 0.42,
+"c": [
+4,
+1,
+23
+],
+"t": "糕点柜",
+"by": "Marsupium",
+"lic": "CC BY 4.0",
+"url": "https://commons.wikimedia.org/wiki/File:Interior_of_D%C3%A9lices_Patisserie_02.jpg"
+},
+{
+"src": "big/groc_Freshfruitsandvegetablesin.jpg",
+"crop": [
+0,
+0.1,
+1,
+1
+],
+"w": 2.6,
+"d": 0.5,
+"y": 0.35,
+"c": [
+6
+],
+"t": "水果",
+"by": "Frankie Fouganthin",
+"lic": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File:Fresh_fruits_and_vegetables_in_2020_06.jpg"
+},
+{
+"src": "big/butc_PrizrenKosovo20230204butch.jpg",
+"crop": [
+0.16,
+0.08,
+0.97,
+1
+],
+"w": 2.2,
+"d": 0.6,
+"y": 0.55,
+"c": [
+7
+],
+"t": "肉铺",
+"by": "Sharon Hahn Darlin",
+"lic": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File:Prizren,_Kosovo_2023-02-04_butcher_shop_window.jpg"
+},
+{
+"src": "big/jewl_PonteVecchiojewelleryjpg.jpg",
+"crop": [
+0,
+0,
+1,
+0.95
+],
+"w": 1.9,
+"d": 0.42,
+"y": 0.7,
+"c": [
+10
+],
+"t": "首饰",
+"by": "Markus Bernet",
+"lic": "CC BY-SA 2.5",
+"url": "https://commons.wikimedia.org/wiki/File:Ponte_Vecchio_jewellery.jpg"
+},
+{
+"src": "big/phar_Sonnentor2191jpg.jpg",
+"crop": [
+0.28,
+0.05,
+1,
+1
+],
+"w": 4.6,
+"d": 2.4,
+"y": 0.05,
+"c": [
+12
+],
+"t": "药房",
+"by": "Karl Gruber",
+"lic": "CC BY 3.0 at",
+"url": "https://commons.wikimedia.org/wiki/File:Sonnentor_2191.jpg"
+},
+{
+"src": "big/hair_Saloninteriorjpg.jpg",
+"crop": [
+0,
+0.05,
+1,
+1
+],
+"w": 5.4,
+"d": 2.8,
+"y": 0,
+"c": [
+13
+],
+"t": "美发",
+"by": "Wikidenizen (English Wikipedia)",
+"lic": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File:Salon_interior.jpg"
+},
+{
+"src": "hd/phone_shop.jpg",
+"view": [
+72,
+8,
+62
+],
+"w": 4.4,
+"d": 2.6,
+"y": 0.5,
+"c": [
+14
+],
+"t": "数码",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/phone_shop"
+},
+{
+"src": "hd/carpentry_shop_02.jpg",
+"view": [
+245,
+-2,
+80
+],
+"w": 4.6,
+"d": 2.4,
+"y": 0,
+"c": [
+15
+],
+"t": "五金",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/carpentry_shop_02"
+},
+{
+"src": "hd/decor_shop.jpg",
+"view": [
+92,
+-4,
+80
+],
+"w": 5.4,
+"d": 2.6,
+"y": 0,
+"c": [
+15,
+26,
+21,
+16
+],
+"t": "家居",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/decor_shop"
+},
+{
+"src": "hd/witsand_woolshop.jpg",
+"view": [
+94,
+-2,
+82
+],
+"w": 5,
+"d": 2.6,
+"y": 0,
+"c": [
+16,
+25,
+21,
+8
+],
+"t": "毛线与布艺",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/witsand_woolshop"
+},
+{
+"src": "big/flow_FlowersDublinOctober201001.jpg",
+"w": 1.9,
+"d": 0.45,
+"y": 0.3,
+"c": [
+16
+],
+"t": "花店",
+"by": "Ardfern",
+"lic": "CC BY-SA 3.0",
+"url": "https://commons.wikimedia.org/wiki/File:Flowers,_Dublin,_October_2010_(01).JPG"
+},
+{
+"src": "hd/st_fagans_interior.jpg",
+"view": [
+318,
+-3,
+80
+],
+"w": 8,
+"d": 4,
+"y": 0,
+"c": [
+17,
+18
+],
+"t": "前台",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/st_fagans_interior"
+},
+{
+"src": "hd/poly_haven_studio.jpg",
+"view": [
+270,
+-6,
+84
+],
+"w": 6,
+"d": 3,
+"y": 0,
+"c": [
+17,
+14
+],
+"t": "办公室",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/poly_haven_studio"
+},
+{
+"src": "hd/gym_01.jpg",
+"view": [
+88,
+-4,
+84
+],
+"w": 8,
+"d": 4,
+"y": 0,
+"c": [
+19
+],
+"t": "健身房",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/gym_01"
+},
+{
+"src": "hd/lythwood_lounge.jpg",
+"view": [
+225,
+-3,
+80
+],
+"w": 7,
+"d": 3.6,
+"y": 0,
+"c": [
+20
+],
+"t": "酒店大堂",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/lythwood_lounge"
+},
+{
+"src": "hd/autoshop_01.jpg",
+"view": [
+60,
+0,
+70
+],
+"w": 12,
+"d": 6,
+"y": 0,
+"c": [
+22
+],
+"t": "汽修",
+"by": "Poly Haven",
+"lic": "CC0",
+"url": "https://polyhaven.com/a/autoshop_01"
+},
+{
+"src": "big/lokm_LokumIstanbul2250781529jpg.jpg",
+"w": 1.3,
+"d": 0.35,
+"y": 0.7,
+"c": [
+23
+],
+"t": "软糖",
+"by": "Dan (Brussels)",
+"lic": "CC BY-SA 2.0",
+"url": "https://commons.wikimedia.org/wiki/File:Lokum,_Istanbul_(2250781529).jpg"
+},
+{
+"src": "set/clothes.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+8
+],
+"t": "服装",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/clothes2.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+8,
+21
+],
+"t": "服装",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/shoes.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+9
+],
+"t": "鞋",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/bags.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+9
+],
+"t": "箱包",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/books.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+11,
+28
+],
+"t": "书",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/wine.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+27,
+28
+],
+"t": "酒",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/bakery.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+4,
+1
+],
+"t": "面包",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/gifts.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+16,
+21
+],
+"t": "礼品",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/rugs.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+25
+],
+"t": "地毯",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/spices.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+24
+],
+"t": "香料",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/lamps.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+26
+],
+"t": "彩灯",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+},
+{
+"src": "set/plates.jpg",
+"crop": [
+0.03,
+0.03,
+0.97,
+0.97
+],
+"w": 3.76,
+"d": 1.2,
+"y": 0,
+"c": [
+26
+],
+"t": "瓷盘",
+"by": "自制布景 (模型: Poly Haven)",
+"lic": "CC0",
+"url": "https://polyhaven.com/models"
+}
+]

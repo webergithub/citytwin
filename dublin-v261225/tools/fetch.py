@@ -56,13 +56,13 @@ def scene():    # 选景: 夏季、整景云量低, 再用 SCL 分类核对本�
 def sat():
     from rasterio.enums import Resampling as Rs
     from PIL import Image
-    u = scene(); W, H = 1050, 945
+    u = scene(); W, H = round((X1-X0+900)/10), round((Z1-Z0+900)/10)
     np.save(f'{RAW}/tci.npy', warp(u+'TCI.tif', BBOX, W, H, Rs.bilinear)); np.save(f'{RAW}/nir.npy', warp(u+'B08.tif', BBOX, W, H, Rs.bilinear)); np.save(f'{RAW}/red.npy', warp(u+'B04.tif', BBOX, W, H, Rs.bilinear))
     Image.fromarray(warp(u+'TCI.tif', OUTER, 2048, 2048, Rs.average).transpose(1, 2, 0)).save(f'{RAW}/sat_outer.jpg', quality=85); json.dump(dict(scene=u), open(f'{RAW}/scene.json', 'w')); print('sat ok')
 def run(k):
     from rasterio.enums import Resampling as Rs
     if k in OV: overture(k)
-    elif k == 'dem': dem(BBOX, 500, 340, 'dem', Rs.bilinear)
+    elif k == 'dem': dem(BBOX, round((X1-X0+900)/21), round((Z1-Z0+900)/27), 'dem', Rs.bilinear)
     elif k == 'outer': dem(OUTER, 370, 356, 'dem_outer', Rs.average)
     elif k == 'sat': sat()
 for k in sys.argv[2:] or [*OV, 'dem', 'outer', 'sat']: run(k)

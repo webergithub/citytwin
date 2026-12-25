@@ -26,6 +26,8 @@ def save(name, b):
         f.write(gzip.compress(b, 9, mtime=0))
     log(name, len(b)//1024, 'KB ->', len(gzip.compress(b, 9))//1024, 'KB')
 WORLD = box(X0, Z0, X1, Z1); BIG = box(X0-300, Z0-300, X1+300, Z1+300)
+QX = (X1-X0)/65535; QZ = (Z1-Z0)/65535      # 点数据 (树/店铺) 的 u16 量化步长
+def q16(x, z): return np.clip(np.round((np.asarray(x)-X0)/QX), 0, 65535).astype('<u2'), np.clip(np.round((np.asarray(z)-Z0)/QZ), 0, 65535).astype('<u2')
 def polys(g):
     if g.is_empty: return []
     if g.geom_type == 'Polygon': return [g]
@@ -220,8 +222,7 @@ pl = [(g.x, g.y, catOf(c), n) for g, n, c, cf in places if cf and cf > .35 and W
 plx = np.array([[p[0], p[1]] for p in pl]); plc = np.array([p[2] for p in pl]); ptree = cKDTree(plx)
 shopT = cKDTree(plx[(plc > 0) & (plc != 6) & (plc != 12) & (plc != 22)])
 k = plc > 0
-pa = np.empty(k.sum(), dtype=[('x', '<i2'), ('z', '<i2'), ('c', 'u1')]); pa['x'] = plx[k, 0]*5; pa['z'] = plx[k, 1]*5; pa['c'] = plc[k]
-save('places.bin', pa['x'].tobytes()+pa['z'].tobytes()+pa['c'].tobytes())
+px_, pz_ = q16(plx[k, 0], plx[k, 1]); save('places.bin', px_.tobytes()+pz_.tobytes()+plc[k].astype('u1').tobytes())
 log('places', len(pl), k.sum())
 
 COL = {'red': '#b5472f', 'brown': '#8a5a3c', 'white': '#eeeeea', 'gray': '#9a9a96', 'grey': '#9a9a96', 'black': '#333333', 'yellow': '#e3c65e', 'green': '#5f8f7a', 'blue': '#6d87a8', 'silver': '#b8bcc0', 'maroon': '#7a2f2a', 'orange': '#d08a4a', 'beige': '#e2d6bb', 'gold': '#d4af37'}
@@ -367,21 +368,24 @@ for i, b in enumerate(B):
             f2 = fl if w_.area > .42*W_[0].area else max(1, fl-1); emit(w_, 0, f2, h if f2 == fl else h*f2/fl*.96, minh or 0, roof if w_.area > 9 else 0, 0, rc, wc, c, sd_, mat=mat)
     else: emit(p, 0, fl, h, minh or 0, roof, rh or 0, rc, wc, c, sd_, mat=mat)
     if i % 20000 == 0: log('bld', i)
-idx = []; blob = b''
-off = 0; chunks = []
-for t in tiles:
-    t.sort(key=lambda a: -a[0]); d = b''.join(x[1] for x in t); idx += [off, len(t)]; chunks.append(d); off += len(d)
-save('buildings.bin', struct.pack(f'<{len(idx)}I', *idx)+b''.join(chunks))
+SEC = C.get('sector', 8); NSX, NSZ = -(-NTX//SEC), -(-NTZ//SEC)      # 每 SEC×SEC 块瓦片一个文件: [每瓦片 偏移,栋数] u32 + 记录
+for sz in range(NSZ):
+    for sx in range(NSX):
+        idx = []; off = 0; chunks = []
+        for tz in range(sz*SEC, sz*SEC+SEC):
+            for tx in range(sx*SEC, sx*SEC+SEC):
+                t = tiles[tz*NTX+tx] if tx < NTX and tz < NTZ else []; t.sort(key=lambda a: -a[0]); d = b''.join(x[1] for x in t); idx += [off, len(t)]; chunks.append(d); off += len(d)
+        save(f'b{sx}_{sz}.bin', struct.pack(f'<{len(idx)}I', *idx)+b''.join(chunks))
 log('kinds', stat, 'mosques', len(mosques))
 
 # ---------------- 地面覆盖 ----------------
-LU = {'park': 1, 'garden': 1, 'grass': 1, 'meadow': 1, 'recreation_ground': 1, 'dog_park': 1, 'flowerbed': 1, 'grassland': 1, 'plant_nursery': 1, 'orchard': 2, 'allotments': 1, 'forest': 2, 'wood': 2, 'scrub': 2, 'cemetery': 3, 'grave_yard': 3, 'pitch': 4, 'track': 5, 'playground': 5, 'plaza': 6, 'pedestrian': 6, 'schoolyard': 6, 'construction': 7, 'brownfield': 7, 'sand': 7, 'bare_rock': 7, 'railway': 8, 'garages': 6, 'parking': 9, 'pier': 6, 'platform': 6, 'heath': 2}
+LU = {'park': 1, 'garden': 1, 'grass': 1, 'meadow': 1, 'recreation_ground': 1, 'dog_park': 1, 'flowerbed': 1, 'grassland': 1, 'plant_nursery': 1, 'orchard': 2, 'allotments': 1, 'forest': 2, 'wood': 2, 'scrub': 2, 'cemetery': 3, 'grave_yard': 3, 'pitch': 4, 'track': 5, 'playground': 5, 'plaza': 6, 'pedestrian': 6, 'schoolyard': 6, 'construction': 7, 'brownfield': 7, 'sand': 7, 'bare_rock': 7, 'railway': 8, 'garages': 6, 'parking': 9, 'pier': 6, 'platform': 6, 'heath': 1, 'wetland': 1, 'farmland': 1, 'farmyard': 1, 'golf_course': 1, 'fairway': 1, 'green': 1, 'driving_range': 1, 'greenfield': 1, 'bunker': 7, 'beach': 7}
 infra = load('infra', 'subtype,class,name,height')
 area_f = []
 for src in (load('landuse', 'subtype,class,name'), load('land', 'subtype,class,name'), infra):
     for r in src:
         g_, c, n = r[0], r[2], r[3]
-        if c not in LU: continue
+        if c not in LU or r[1] == 'protected': continue
         for p in polys(g_):
             if p.area > 12 and p.intersects(WORLD): area_f.append((LU[c], p.simplify(.4), n))
 piers = [p for c, p, n in area_f if any(True for _ in [0]) and c == 6 and p.intersects(sea)]
@@ -424,21 +428,16 @@ for g_, s_, c, n in load('land', 'subtype,class,name'):
     if c == 'tree_row':
         for l in lines(g_):
             for d in np.arange(0, l.length, 8): q = l.interpolate(d); trees.append((q.x, q.y, 0, rs.uniform(.8, 1.1)))
-step = 5.5
-for x in np.arange(X0+3, X1, step):
-    for z in np.arange(Z0+3, Z1, step):
-        px, pz = x+rs.uniform(-2.4, 2.4), z+rs.uniform(-2.4, 2.4)
-        i, j = int((px-X0)/Rb), int((pz-Z0)/Rb)
-        if blocked[min(j, blocked.shape[0]-1), min(i, blocked.shape[1]-1)] or sdf(px, pz) < 4: continue
-        v = satAt(px, pz, ndvi); c = luR[j, i]//20
-        pr = ST.tree_p(c, v)
-        if rs.rand() < pr:
-            ty = ST.tree(c, rs.rand())
-            trees.append((px, pz, ty, rs.uniform(.65, 1.25)*(1.1 if c in (1, 2) else .85)))
+step = 5.5      # 每 5.5 m 一个候选点, 按地类 + NDVI 的概率长树 (向量化)
+gx_, gz_ = np.meshgrid(np.arange(X0+3, X1, step), np.arange(Z0+3, Z1, step)); px = (gx_+rs.uniform(-2.4, 2.4, gx_.shape)).ravel(); pz = (gz_+rs.uniform(-2.4, 2.4, gx_.shape)).ravel(); del gx_, gz_
+ii = np.clip(((px-X0)/Rb).astype(int), 0, blocked.shape[1]-1); jj = np.clip(((pz-Z0)/Rb).astype(int), 0, blocked.shape[0]-1); ok = ~blocked[jj, ii]; px, pz, ii, jj = px[ok], pz[ok], ii[ok], jj[ok]; ok = sdf(px, pz) >= 4; px, pz, ii, jj = px[ok], pz[ok], ii[ok], jj[ok]
+lu = luR[jj, ii]//20; nv = ndvi[np.clip(((pz-tr[1])/(bl[1]-tr[1])*ndvi.shape[0]).astype(int), 0, ndvi.shape[0]-1), np.clip(((px-bl[0])/(tr[0]-bl[0])*ndvi.shape[1]).astype(int), 0, ndvi.shape[1]-1)]
+tab = np.array([[ST.tree_p(c, v/255) for v in range(256)] for c in range(14)]); ok = rs.rand(len(px)) < tab[lu, np.clip(nv*255, 0, 255).astype(int)]
+for x_, z_, c in zip(px[ok], pz[ok], lu[ok]): trees.append((x_, z_, ST.tree(c, rs.rand()), rs.uniform(.65, 1.25)*(1.1 if c in (1, 2) else .85)))
 trees = [t for t in trees if X0 < t[0] < X1 and Z0 < t[1] < Z1 and sdf(t[0], t[1]) > 1.5]
 log('trees', len(trees))
 ta = np.array(trees); order = np.lexsort((ta[:, 0]//TILE, ta[:, 1]//TILE)); ta = ta[order]
-save('trees.bin', np.round(ta[:, 0]*5).astype('<i2').tobytes()+np.round(ta[:, 1]*5).astype('<i2').tobytes()+ta[:, 2].astype('u1').tobytes()+np.round(ta[:, 3]*100).astype('u1').tobytes())
+tx_, tz_ = q16(ta[:, 0], ta[:, 1]); save('trees.bin', tx_.tobytes()+tz_.tobytes()+ta[:, 2].astype('u1').tobytes()+np.round(ta[:, 3]*100).astype('u1').tobytes())
 
 # ---------------- 街道设施 / 元数据 ----------------
 PK = ['bus_stop', 'bench', 'crossing', 'traffic_signals', 'fountain', 'drinking_water', 'street_lamp', 'waste_basket', 'recycling', 'bicycle_rental', 'ferry_terminal', 'subway_station', 'viewpoint', 'artwork', 'defensive', 'bollard', 'toilets', 'stop_position', 'railway_station', 'atm']
@@ -460,11 +459,11 @@ im = Image.open(f'{RAW}/sat_outer.jpg'); im.save(f'{OUT}/outer.webp', quality=78
 # 核心区卫星底色 (仅用于远处地面着色)
 def crop():
     from rasterio.transform import from_bounds
-    W, H = 1200, 1050; X, Z = np.meshgrid(np.linspace(X0, X1, W), np.linspace(Z0, Z1, H))
+    W, H = round((X1-X0)/8), round((Z1-Z0)/8); X, Z = np.meshgrid(np.linspace(X0, X1, W), np.linspace(Z0, Z1, H))
     u = (X-bl[0])/(tr[0]-bl[0])*tci.shape[2]-.5; v = (Z-tr[1])/(bl[1]-tr[1])*tci.shape[1]-.5
     a = np.stack([ndi.map_coordinates(tci[k], [v, u], order=1, mode='nearest') for k in range(3)], -1)
     Image.fromarray(np.clip(a, 0, 255).astype('u1')).save(f'{OUT}/sat.webp', quality=82)
 crop()
-json.dump(dict(lon0=LON0, lat0=LAT0, ml=ML, mb=MB, bounds=[X0, Z0, X1, Z1], tile=TILE, ntx=NTX, ntz=NTZ, sdfRes=R, release=C['release'], quay=QUAY, solarNoon=C.get('solarNoon', 13), drive=C.get('drive', 'right'), cloud=C.get('cloud', .36),
+json.dump(dict(lon0=LON0, lat0=LAT0, ml=ML, mb=MB, bounds=[X0, Z0, X1, Z1], tile=TILE, ntx=NTX, ntz=NTZ, sec=SEC, qx=QX, qz=QZ, sdfRes=R, release=C['release'], quay=QUAY, solarNoon=C.get('solarNoon', 13), drive=C.get('drive', 'right'), cloud=C.get('cloud', .36),
      core=[[round(x), round(z)] for x, z in list(ST.CORE.exterior.coords)[:-1]] if getattr(ST, 'CORE', None) is not None else None), open(f'{OUT}/meta.json', 'w'))
 log('done')

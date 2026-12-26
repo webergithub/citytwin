@@ -87,7 +87,11 @@ export function mosque(g, m, ox, oz, hAt) {
       const CL = L - HL, cc = [0, -HL / 2 - CL / 2]; const nb = Math.max(3, Math.round(CL / bw)); const hh = Math.min(7, hallH * .6); const bl = CL / nb;
       const pc = A(...cc); g.set(K.STONE, stone, 1, sd + 9);
       const O = [[-W / 2, -CL / 2], [W / 2, -CL / 2], [W / 2, CL / 2], [-W / 2, CL / 2]].map((p) => A(p[0], cc[1] + p[1]));
-      for (const [i, j] of [[0, 1], [1, 2], [3, 0]]) { g.len = Math.hypot(O[j][0] - O[i][0], O[j][1] - O[i][1]); g.wall(...O[j], ...O[i], y0, y + hh); }
+      for (const [i, j] of [[0, 1], [1, 2], [3, 0]]) { // 三面院墙各开一座大门 (真的能走进庭院), 门洞对着正中一跨
+        const a = O[j], b = O[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], o = i === 0 ? 0 : (Math.floor(nb / 2) - (nb - 1) / 2) * bl * (i === 1 ? -1 : 1), c0 = l / 2 + o, hw = 1.7, gh = Math.min(4.4, hh - 1.2), Q = (t) => [a[0] + u[0] * t, a[1] + u[1] * t];
+        g.set(K.STONE, stone, 1, sd + 9); g.len = l; g.wall(...a, ...Q(c0 - hw), y0, y + hh); g.wall(...Q(c0 + hw), ...b, y0, y + hh); g.wall(...Q(c0 - hw), ...Q(c0 + hw), y + gh, y + hh);
+        g.set(K.ASHLAR, WH); for (const e of [-1, 1]) g.box(...Q(c0 + e * (hw + .55)), .55, .6, y0, y + hh + 1.5, u); g.box(...Q(c0), hw + .05, .6, y + gh, y + hh + 1.5, u); g.box(...Q(c0), hw + 1.3, .72, y + hh + 1.5, y + hh + 1.85, u); }
+      g.set(K.STONE, stone, 1, sd + 9);
       for (let i = 0; i < n; i++) for (const e of [0, nb - 1]) portico(g, A((i - (n - 1) / 2) * bw, cc[1] + (e - (nb - 1) / 2) * bl), Math.min(bw, bl) / 2, y, hh - .3, s, stone, 1);
       for (let e = 1; e < nb - 1; e++) for (const i of [0, n - 1]) portico(g, A((i - (n - 1) / 2) * bw, cc[1] + (e - (nb - 1) / 2) * bl), Math.min(bw, bl) / 2, y, hh - .3, s, stone, 1);
       g.set(K.ASHLAR, WH); g.lathe(...pc, [[2.6, y - 1], [2.6, y + 3.2]], 6, false); g.set(K.LEAD, LEAD); g.dome(...pc, 3, y + 3.2, 1.8, 12);

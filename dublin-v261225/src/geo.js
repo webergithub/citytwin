@@ -75,3 +75,14 @@ export class Geo {
 const avg = (a, b) => { const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1, k = 1 / Math.max(.5, (x * a[0] + y * a[1]) / l); return [x / l * k, y / l * k]; };
 export const transfer = (o) => [o.pos.buffer, o.nor.buffer, o.uv.buffer, o.p.buffer, o.c.buffer, o.idx.buffer];
 export function hash(n) { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; }
+/* 碰撞体抽取: 近竖直的三角形裁到离地 lo..hi 米, 投影成平面线段 [ax,az,bx,bz,y0,y1]* ; gh(x,z,y) = 该处脚下地面, NaN 表示不算 */
+export function solids(g, gh, ox = 0, oz = 0, ranges = [[0, g.ni]], out = [], lo = .35, hi = 1.75) {
+  const s = 1 / g.Q, P = g.pos, I = g.idx, M = new Map(); let A = [], B = [];
+  const cut = (V, lim, up) => { const o = []; for (let i = 0; i < V.length; i++) { const p = V[i], q = V[(i + 1) % V.length], a = up ? lim - p[3] : p[3] - lim, b = up ? lim - q[3] : q[3] - lim; if (a >= 0) o.push(p); if (a > 0 && b < 0 || a < 0 && b > 0) { const t = a / (a - b); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t, p[3] + (q[3] - p[3]) * t]); } } return o; };
+  for (const [i0, i1] of ranges) for (let i = i0; i < i1; i += 3) { const a = I[i] * 4, b = I[i + 1] * 4, c = I[i + 2] * 4; const ax = P[a] * s, ay = P[a + 1] * s, az = P[a + 2] * s, bx = P[b] * s, by = P[b + 1] * s, bz = P[b + 2] * s, cx = P[c] * s, cy = P[c + 1] * s, cz = P[c + 2] * s;
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz); if (l < 1e-5 || Math.abs(ny) > .6 * l) continue;
+    let V = [[ax, ay, az, 0], [bx, by, bz, 0], [cx, cy, cz, 0]], bad = false, any = NaN; for (const p of V) { const h = gh(p[0] + ox, p[2] + oz, p[1]); if (h !== h) bad = true; else any = h; p[3] = h; } if (any !== any) continue; for (const p of V) p[3] = p[1] - (p[3] === p[3] ? p[3] : any);
+    if (Math.max(V[0][3], V[1][3], V[2][3]) < lo || Math.min(V[0][3], V[1][3], V[2][3]) > hi) continue; V = cut(cut(V, lo, false), hi, true); if (V.length < 2) continue; let bd = 0; A = V[0]; B = V[1]; let y0 = 1e9, y1 = -1e9; for (let p = 0; p < V.length; p++) { y0 = Math.min(y0, V[p][1]); y1 = Math.max(y1, V[p][1]); for (let q = p + 1; q < V.length; q++) { const d = (V[p][0] - V[q][0]) ** 2 + (V[p][2] - V[q][2]) ** 2; if (d > bd) { bd = d; A = V[p]; B = V[q]; } } } if (bd < 4e-4) continue;
+    if (A[0] > B[0] || A[0] === B[0] && A[2] > B[2]) [A, B] = [B, A]; const k = `${Math.round(A[0] * 20)},${Math.round(A[2] * 20)},${Math.round(B[0] * 20)},${Math.round(B[2] * 20)}`, e = M.get(k); if (e) { e[4] = Math.min(e[4], y0); e[5] = Math.max(e[5], y1); } else M.set(k, [A[0] + ox, A[2] + oz, B[0] + ox, B[2] + oz, y0, y1]); }
+  for (const e of M.values()) out.push(...e); return out;
+}

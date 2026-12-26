@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { patch, U } from './shared.js';
-import { world, terrainH, shore, baseURL, tilesIn } from './data.js';
+import { world, terrainH, shore, asset, tilesIn } from './data.js';
 const around = (x, z, s) => tilesIn(x - 30, z - 30, x + s + 30, z + s + 30); // 环境光遮蔽要用到的周边瓦片
 const COLOR = /* glsl */`
 float sdv = texture(uSdf, (vWP.xz - uBounds.xy) / uSdfR / uSdfS + .5 / uSdfS).r * 255. - 128.; if (sdv < -.4) discard;
@@ -27,7 +27,7 @@ export class Terrain {
   constructor(scene, pool, q) {
     this.scene = scene; this.pool = pool; this.q = q; const w = world; this.group = new THREE.Group(); scene.add(this.group);
     const st = new THREE.DataTexture(w.sdf, w.sw, w.sh, THREE.RedFormat); st.minFilter = st.magFilter = THREE.LinearFilter; st.unpackAlignment = 1; st.needsUpdate = true; U.uSdf.value = st; U.uBounds.value.set(w.X0, w.Z0, w.X1 - w.X0, w.Z1 - w.Z0);
-    this.sat = new THREE.TextureLoader().load(baseURL + 'data/sat.webp'); this.sat.colorSpace = THREE.SRGBColorSpace; this.sat.anisotropy = 4; this.sat.flipY = false;
+    this.sat = new THREE.TextureLoader().load(asset('data/sat.webp')); this.sat.colorSpace = THREE.SRGBColorSpace; this.sat.anisotropy = 4; this.sat.flipY = false;
     const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true; this.gTex = { value: blank }; this.gOrg = { value: new THREE.Vector4(w.X0, w.Z0, Math.max(w.X1 - w.X0, w.Z1 - w.Z0), q.globalPx) }; this.gMat = this.mat(this.gTex, this.gOrg);
     this.tiles = []; const m = w.meta, N = 40; const idx = []; for (let qz = 0; qz < 2; qz++) for (let qx = 0; qx < 2; qx++) for (let j = qz * 20; j < qz * 20 + 20; j++) for (let i = qx * 20; i < qx * 20 + 20; i++) { const a = j * (N + 1) + i; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); } const index = new THREE.BufferAttribute(new Uint16Array(idx), 1);
     // 远处瓦片: 内部每 4 格合一, 边缘保留原分段 (与邻居严丝合缝), 三角形数降到约八分之一
@@ -69,7 +69,7 @@ export class Terrain {
   }
   outer() { // 核心区之外的真实地形 + 卫星影像
     const dv = new Float32Array(world.outer, 0, 4), h = new Int16Array(world.outer, 16), N = 241, [ax, az, bx, bz] = dv; const pos = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), idx = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, y = h[k] / 10; pos.set([ax + (bx - ax) * i / 240, y < 1.2 ? -14 : y - 2, az + (bz - az) * j / 240], k * 3); uv.set([i / 240, j / 240], k * 2); if (i < 240 && j < 240) idx.push(k, k + N, k + 1, k + 1, k + N, k + N + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const t = new THREE.TextureLoader().load(baseURL + 'data/outer.webp'); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const t = new THREE.TextureLoader().load(asset('data/outer.webp')); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
     const m = patch(new THREE.MeshStandardMaterial({ map: t, roughness: 1 }), { key: 'outer', vpars: 'varying vec3 vWP;', vmain: 'vWP = transformed;', pars: 'varying vec3 vWP; uniform vec4 uBounds;', color: 'vec2 q2 = (vWP.xz - uBounds.xy) / uBounds.zw; if (q2.x > .0005 && q2.x < .9995 && q2.y > .0005 && q2.y < .9995) discard; diffuseColor.rgb *= .62 * (.8 + .4 * fbm(vWP.xz * .02));', emissive: 'totalEmissiveRadiance = vec3(1., .7, .4) * step(.985, h21(floor(vWP.xz / 26.))) * uNight * .5 * step(.09, diffuseColor.r);' }); const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.group.add(mesh);
   }
 }

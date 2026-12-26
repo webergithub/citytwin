@@ -1,11 +1,12 @@
 /* 数据加载与世界查询 */
 const base = new URL('./', document.baseURI).href;
+/* 数据/贴图地址, 带内容版本 (vite.config.js) */ export const asset = (p) => `${base}${p}?v=${__DV__}`;
 import { hash } from './geo.js';
 export const world = { meta: null };
 import { SKIP, FIX } from './city/config.js';
 export { SKIP };
 async function gz(name, prog) {
-  const r = await fetch(`${base}data/${name}.gz`); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+  const r = await fetch(asset(`data/${name}.gz`)); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
   let buf = await r.arrayBuffer(); const u = new Uint8Array(buf, 0, 2); // 有的服务器会自动解压 .gz
   if (/html/i.test(r.headers.get('content-type') || '')) throw new Error(`${name}: 返回的是网页, 文件不存在`);   // 主站对不存在的路径也回 200 + 主页
   if (u[0] === 0x1f && u[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -28,7 +29,7 @@ export const tileSlice = (ti) => { const r = tileRec(ti); return r && r.n ? { ti
 async function loadSectors([x, z], prog) { await ensureAt(x, z, 1500); prog && prog('b'); }
 export async function loadRest(cam) { const m = world.meta, S = m.sec * m.tile, n = nsx(), N = n * Math.ceil(m.ntz / m.sec); for (;;) { let b = -1, bd = 1e9; for (let k = 0; k < N; k++) if (!secs.has(k)) { const d = Math.hypot(m.bounds[0] + (k % n + .5) * S - cam.x, m.bounds[1] + ((k / n | 0) + .5) * S - cam.z); if (d < bd) { bd = d; b = k; } } if (b < 0) return; await getSec(b).p; } }
 export async function loadWorld(prog, homeLL) {
-  world.meta = await (await fetch(`${base}data/meta.json`)).json(); const [X0, Z0, X1, Z1] = world.meta.bounds; const home = homeLL ? ll2xz(...homeLL) : [0, 0];
+  world.meta = await (await fetch(asset('data/meta.json'))).json(); const [X0, Z0, X1, Z1] = world.meta.bounds; const home = homeLL ? ll2xz(...homeLL) : [0, 0];
   const [ter, sdf, gnd, tre, prp, plc, out, shp] = await Promise.all([...['terrain.bin', 'sdf.bin', 'ground.json', 'trees.bin', 'props.json', 'places.bin', 'outer.bin', 'shops.json'].map((n) => gz(n, prog)), loadSectors(home, prog)]);
   const W = (X1 - X0) / 10 + 1, H = (Z1 - Z0) / 10 + 1, t = new Int16Array(ter); for (let j = 0; j < H; j++) for (let i = 1; i < W; i++) t[j * W + i] += t[j * W + i - 1];
   const R = world.meta.sdfRes, SW = (X1 - X0) / R + 1, SH = (Z1 - Z0) / R + 1, s = new Uint8Array(sdf); for (let j = 0; j < SH; j++) for (let i = 1; i < SW; i++) s[j * SW + i] += s[j * SW + i - 1];
@@ -51,7 +52,6 @@ const pg = new Map(), PC = 60; function pondGrid() { for (const p of world.ponds
 /* 是否落在贴地水面 (运河/溪流/池塘) 里 */
 export const pondAt = (x, z) => { for (const p of pg.get(Math.floor(x / PC) * 10007 + Math.floor(z / PC)) || []) if (pip(p[0], x, z) && !p.slice(1).some((h) => pip(h, x, z))) return true; return false; };
 export const ll2xz = (lon, lat) => [(lon - world.meta.lon0) * world.meta.ml, -(lat - world.meta.lat0) * world.meta.mb];
-export const baseURL = base;
 /* 解码单瓦片建筑轮廓 (碰撞/藏点/地图) */
 const fpCache = new Map();
 export function footprints(ti) {

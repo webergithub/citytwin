@@ -1,12 +1,13 @@
 /* 数据加载与世界查询 */
 const base = new URL('./', document.baseURI).href;
+/* 数据/贴图地址, 带内容版本 (vite.config.js) */ export const asset = (p) => `${base}${p}?v=${__DV__}`;
 import { hash } from './geo.js';
 export const world = { meta: null };
 /* 手工修正: 开放数据里形体错误的部件由地标模型替代 [x, z, 半径] */
 export const SKIP = [[-1790, -140, 62], [-1689, 247, 9], [-1479, -937, 9], [-1586, -791, 9]];
 const FIX = [(() => { const d = [.631, .776], n = [-.776, .631], c = [-1762 - d[0] * 23, -116 - d[1] * 23], P = (a, b) => [c[0] + d[0] * a + n[0] * b, c[1] + d[1] * a + n[1] * b], r = [P(-53, -29), P(53, -29), P(53, 29), P(-53, 29)]; return { n: 'Süleymaniye Camii', x: c[0], z: c[1], a: 6100, r, f: r, m: [[-1756, -165], [-1808, -118], [-1787, -199], [-1839, -153]], h: 53 }; })()];
 async function gz(name, prog) {
-  const r = await fetch(`${base}data/${name}.gz`); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+  const r = await fetch(asset(`data/${name}.gz`)); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
   let buf = await r.arrayBuffer(); const u = new Uint8Array(buf, 0, 2); // 有的服务器会自动解压 .gz
   if (u[0] === 0x1f && u[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   prog && prog(name); return buf;
@@ -14,7 +15,7 @@ async function gz(name, prog) {
 const json = (b) => JSON.parse(new TextDecoder().decode(b));
 const undelta = (a) => { let x = 0, z = 0; const o = new Float32Array(a.length); for (let i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; o[i] = x / 10; o[i + 1] = z / 10; } return o; };
 export async function loadWorld(prog) {
-  world.meta = await (await fetch(`${base}data/meta.json`)).json(); const [X0, Z0, X1, Z1] = world.meta.bounds;
+  world.meta = await (await fetch(asset('data/meta.json'))).json(); const [X0, Z0, X1, Z1] = world.meta.bounds;
   const [ter, sdf, bld, gnd, tre, prp, plc, out, shp] = await Promise.all(['terrain.bin', 'sdf.bin', 'buildings.bin', 'ground.json', 'trees.bin', 'props.json', 'places.bin', 'outer.bin', 'shops.json'].map((n) => gz(n, prog)));
   const W = (X1 - X0) / 10 + 1, H = (Z1 - Z0) / 10 + 1, t = new Int16Array(ter); for (let j = 0; j < H; j++) for (let i = 1; i < W; i++) t[j * W + i] += t[j * W + i - 1];
   const R = world.meta.sdfRes, SW = (X1 - X0) / R + 1, SH = (Z1 - Z0) / R + 1, s = new Uint8Array(sdf); for (let j = 0; j < SH; j++) for (let i = 1; i < SW; i++) s[j * SW + i] += s[j * SW + i - 1];
@@ -31,7 +32,6 @@ export function terrainH(x, z) { const w = world, u = Math.min(Math.max((x - w.X
 const dec = (v) => { v -= 128; const a = Math.abs(v); return Math.sign(v) * (a <= 63 ? a / 2 : 31.5 + (a - 63) * 4); };
 export function shore(x, z) { const w = world, u = (x - w.X0) / w.sr, v = (z - w.Z0) / w.sr; if (u < 0 || v < 0 || u >= w.sw - 1 || v >= w.sh - 1) return -99; const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * w.sw + i, S = w.sdf; return (dec(S[o]) * (1 - a) + dec(S[o + 1]) * a) * (1 - b) + (dec(S[o + w.sw]) * (1 - a) + dec(S[o + w.sw + 1]) * a) * b; }
 export const ll2xz = (lon, lat) => [(lon - world.meta.lon0) * world.meta.ml, -(lat - world.meta.lat0) * world.meta.mb];
-export const baseURL = base;
 /* 解码单瓦片建筑轮廓 (碰撞/藏点/地图) */
 const fpCache = new Map();
 export function footprints(ti) {

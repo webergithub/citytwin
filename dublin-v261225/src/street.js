@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { onTrack } from './rails.js';
 import { Kit, kitMaterial, inst, put, flush } from './kit.js';
 import { world, terrainH, shore, near, pip } from './data.js';
 import { groundH, onDeck } from './bridges.js';
@@ -78,6 +79,7 @@ export class Street {
   /* 雕像/喷泉/码头/亭子压着小路时挪到旁边, 挪不开的: 码头留下, 其余去掉 */
   nudge(o) { if (!['kiosk', 'cesme', 'stat', 'fount', 'pier'].includes(o[0])) return false; const [, x, , z] = o; for (let d = .8; d < (o[0] === 'pier' ? 12 : 7); d += .8) for (let k = 0; k < 12; k++) { o[1] = x + Math.cos(k * .5236) * d; o[3] = z + Math.sin(k * .5236) * d; if (o[0] !== 'pier' && shore(o[1], o[3]) < 1 || this.onPath(o)) continue; if (o[0] !== 'pier') o[2] = groundH(o[1], o[3], terrainH(o[1], o[3]) + 1); return true; } o[1] = x; o[3] = z; return o[0] === 'pier'; }
   onPath(o) { const c = o[0].startsWith('car'); if (!c && !['lamp', 'lamp2', 'bench', 'bin', 'skip', 'boll', 'bike', 'sig', 'table', 'kiosk', 'simit', 'cesme', 'stat', 'fount', 'pier'].includes(o[0])) return false; const H = c ? null : HITS[o[0]]; if (!c && !H) return false; const Q = [], cs = Math.cos(o[4]), sn = Math.sin(o[4]); if (c) for (const a of [-1.7, 0, 1.7]) Q.push([o[1] + cs * a, o[3] - sn * a, 1.3]); else for (const s of shapes(o, H)) if (s.hw) for (const a of [-1, 0, 1]) Q.push([s.x + s.ux * s.hw * a, s.z + s.uz * s.hw * a, s.hd + .4]); else Q.push([(s.ax + s.bx) / 2, (s.az + s.bz) / 2, s.r + .4]);
+    for (const [x, z, r] of Q) if (onTrack(x, z, r + .9)) return true;
     for (const [x, z, r] of Q) for (const s of roadsNear(x, z)) { if (s.r.c < 1 || s.r.c > 10) continue; const dx = s.bx - s.ax, dz = s.bz - s.az, t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(s.ax + dx * t - x, s.az + dz * t - z) < r) return true; } return false; }
   at(x, z) { return this.cell(...cellOf(x, z)); }
   /* 这一格的街具、停放车辆、树干交给物理 */
@@ -91,7 +93,6 @@ export class Street {
   }
 }
 /* 电车轨道 */
-export function makeRails(scene) { const pos = [], idx = []; for (const r of world.rails) { if (r.c === 3) continue; const p = r.p, g = r.c === 0 ? .72 : .72; for (const s of [-g, g]) for (const w of [0]) { let pr = null; for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), b = Math.min(p.length - 2, i + 2); let dx = p[b] - p[a], dz = p[b + 1] - p[a + 1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const pt = [p[i] - dz * s, p[i + 1] + dx * s, -dz, dx]; if (pr) { const L = Math.hypot(pt[0] - pr[0], pt[1] - pr[1]), n = Math.max(1, Math.ceil(L / 8)); for (let k = 0; k < n; k++) { const q = pos.length / 3; for (const t of [k / n, (k + 1) / n]) for (const o of [-.045, .045]) { const x = pr[0] + (pt[0] - pr[0]) * t + pr[2] * o, z = pr[1] + (pt[1] - pr[1]) * t + pr[3] * o; pos.push(x, groundH(x, z) + (r.c === 2 ? .14 : .035), z); } idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } pr = pt; } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8d9094, roughness: .35, metalness: .7, side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m); }
 /* 城墙 (拜占庭海墙/托普卡帕宫墙/狄奥多西城墙等) 与栅栏 */
 export function makeWalls(scene, mat, Geo, K, toMesh) { const W = world.wallS, C = world.wallC, cells = new Map(); for (let n = 0; n < C.length; n++) { const k = Math.floor(W[n * 4] / 800) * 1000 + Math.floor(W[n * 4 + 1] / 800); (cells.get(k) || cells.set(k, []).get(k)).push(n); }
   let acc = 0; for (const L of cells.values()) { const ox = Math.floor(W[L[0] * 4] / 800) * 800 + 400, oz = Math.floor(W[L[0] * 4 + 1] / 800) * 800 + 400, g = new Geo(16000, 20);

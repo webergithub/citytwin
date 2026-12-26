@@ -1,4 +1,5 @@
 /* 后台线程: 建筑瓦片几何 + 地面材质栅格 */
+import { RAIL } from './city/rail.js';
 import earcut from 'three/src/extras/lib/earcut.js';
 import { Geo, K, transfer, hash, solids } from './geo.js';
 import { mosque } from './mosque.js';
@@ -164,7 +165,7 @@ function initGround(d) {
   const CELL = 200, NX = GNX = Math.ceil((D.meta.bounds[2] - X0) / 200), NZ = GNZ = Math.ceil((D.meta.bounds[3] - Z0) / 200); const mk = () => Array.from({ length: NX * NZ }, () => []); gi = { roads: mk(), areas: mk(), rails: mk(), ponds: mk(), CELL, NX };
   const dec = (a) => { const o = new Float32Array(a.length); let x = 0, z = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; o[i] = x / 10; o[i + 1] = z / 10; } return o; };
   const add = (L, f, p, pad) => { let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); e = Math.max(e, p[i + 1]); } const i0 = Math.max(0, Math.floor((a - pad - X0) / CELL)), i1 = Math.min(NX - 1, Math.floor((c + pad - X0) / CELL)), j0 = Math.max(0, Math.floor((b - pad - Z0) / CELL)), j1 = Math.min(NZ - 1, Math.floor((e + pad - Z0) / CELL)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) L[j * NX + i].push(f); };
-  G = { roads: d.roads.map((r, i) => ({ i, c: r[0], w: r[1] / 10, f: r[2], p: dec(r[4]) })), areas: d.areas.map((a, i) => ({ i, c: a[0], r: a.slice(1).map(dec) })), rails: d.rails.map((r, i) => ({ i, c: r[0], b: r[1], p: dec(r[3]) })), ponds: d.ponds.map((p, i) => ({ i, r: p.map(dec) })) };
+  G = { roads: d.roads.map((r, i) => ({ i, c: r[0], w: r[1] / 10, f: r[2], p: dec(r[4]) })), areas: d.areas.map((a, i) => ({ i, c: a[0], r: a.slice(1).map(dec) })), rails: d.rails.map((r, i) => ({ i, c: r[0], b: r[1], nm: typeof r[2] === 'string' ? r[2] : d.names[r[2]] || '', p: dec(r[3]) })), ponds: d.ponds.map((p, i) => ({ i, r: p.map(dec) })) };
   for (const r of G.roads) add(gi.roads, r, r.p, r.w / 2 + 4); for (const a of G.areas) add(gi.areas, a, a.r[0], 1); for (const r of G.rails) add(gi.rails, r, r.p, 4); for (const r of G.ponds) add(gi.ponds, r, r.r[0], 2);
 }
 let cv, cx2, cva, cxa;
@@ -184,6 +185,7 @@ function rasterTile(x0, z0, size, px, recs) {
   c.lineJoin = 'round';
   for (const a of pick(gi.areas)) { if (a.c === 4 && !a.g) a.g = field(a.r[0]); if (a.c === 4 && a.g.A > 1800) { turf(c, a, s, path); continue; } c.beginPath(); for (const r of a.r) path(r, c, true); c.fillStyle = AC[a.c]; c.fill('evenodd'); if (a.c === 4 && s > 1) { c.strokeStyle = C.paint; c.lineWidth = .12; c.setLineDash([]); c.stroke(); } }
   const roads = pick(gi.roads).filter((r) => !(r.f & 1)); const fine = s > 1.5;
+  /* 路面电车两旁铺满铺装, 不露土 */ for (const r of pick(gi.rails)) if (r.c === 0 && !r.b) for (let i = 0; i + 3 < r.p.length; i += 2) if (RAIL.paved(r.nm, (r.p[i] + r.p[i + 2]) / 2, (r.p[i + 1] + r.p[i + 3]) / 2)) line(r.p.slice(i, i + 4), 7, C.walk, null, 'round');
   for (const r of roads) if (r.c >= 1 && r.c <= 5 || r.c === 7) line(r.p, r.w + (r.c <= 3 ? 5 : r.c === 7 ? .8 : 2.6), C.walk, null, 'round');
   for (const r of roads) if (r.c === 9) line(r.p, r.w, r.f & 4 ? C.dirt : C.walk, null, 'round');
   for (const r of roads) if (r.c === 10) { line(r.p, r.w, C.walk); if (fine) line(r.p, r.w, C.yard, [.09, .28]); }
@@ -192,7 +194,7 @@ function rasterTile(x0, z0, size, px, recs) {
   for (const r of roads) if (r.c <= 4) line(r.p, r.w, r.f & 2 && r.c === 4 ? C.sett : C.asph, null, 'round');
   if (fine) for (const r of roads) { if (r.c <= 3 && !(r.f & 2)) { line(r.p, .15, C.paint, [3, 5]); if (r.c <= 2) { line(r.p, .12, C.paint, null, 'butt', r.w / 2 - .4); line(r.p, .12, C.paint, null, 'butt', -r.w / 2 + .4); } } }
   if (fine) for (const r of roads) if (r.f & 8) line(r.p, 3.2, C.paint, [.5, .55]);
-  for (const r of pick(gi.rails)) { if (r.b) continue; if (r.c === 0) line(r.p, 2.7, C.sett); else if (r.c === 2) line(r.p, 3.6, C.dirt); }
+  for (const r of pick(gi.rails)) { if (r.b) continue; if (r.c === 0) line(r.p, 2.2, C.sett); else if (r.c === 2) line(r.p, 3.6, C.dirt); }
   // 运河/溪流/池塘: 石砌驳边 + 水面 (砂土色 + A=0 表示水)
   const ponds = pick(gi.ponds), pp = (x) => { x.beginPath(); for (const p of ponds) for (const r of p.r) path(r, x, true); }; if (ponds.length) { if (fine) { pp(c); c.strokeStyle = C.walk; c.lineWidth = 1.1; c.setLineDash([]); c.stroke(); } pp(c); c.fillStyle = C.dirt; c.fill('evenodd'); }
   // AO

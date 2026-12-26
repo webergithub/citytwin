@@ -15,7 +15,7 @@ export const LANDMARKS = [
   { k: 'portico', x: -952.4, z: 179.2, o: { a: 1.684, w: 19.6, d: 4.2, h: 13, n: 6, base: 1.2, fig: true } },
   { k: 'portico', x: -76.4, z: -234.6, o: { a: -.244, w: 22.4, d: 4, h: 10.2, n: 6, base: .5, fig: true, deep: true } },
   { k: 'portico', x: -58.3, z: 290, o: { a: 1.342, w: 12.4, d: 5, h: 8.6, n: 4, base: .8, fig: true } },
-  { k: 'monument', x: -15, z: -44, o: { ped: 3.4, h: 6.5, fig: 3.8, r: 2.2, ring: 5.2, wings: true } },
+  { k: 'monument', x: -8.7, z: -53, o: { ped: 3.4, h: 6.5, fig: 3.8, r: 2.2, ring: 5.2, wings: true } },
   { k: 'monument', x: -62, z: -224, o: { ped: 2.2, h: 1.6, fig: 2.6, r: .8, arms: true } },
   { k: 'parnell', x: -128, z: -590 },
   { k: 'redsticks', x: 1330, z: 372 },

@@ -14,11 +14,11 @@ const json = (b) => JSON.parse(new TextDecoder().decode(b));
 const undelta = (a) => { let x = 0, z = 0; const o = new Float32Array(a.length); for (let i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; o[i] = x / 10; o[i + 1] = z / 10; } return o; };
 export async function loadWorld(prog) {
   world.meta = await (await fetch(`${base}data/meta.json`)).json(); const [X0, Z0, X1, Z1] = world.meta.bounds;
-  const [ter, sdf, bld, gnd, tre, prp, plc, out] = await Promise.all(['terrain.bin', 'sdf.bin', 'buildings.bin', 'ground.json', 'trees.bin', 'props.json', 'places.bin', 'outer.bin'].map((n) => gz(n, prog)));
+  const [ter, sdf, bld, gnd, tre, prp, plc, out, shp] = await Promise.all(['terrain.bin', 'sdf.bin', 'buildings.bin', 'ground.json', 'trees.bin', 'props.json', 'places.bin', 'outer.bin', 'shops.json'].map((n) => gz(n, prog)));
   const W = (X1 - X0) / 10 + 1, H = (Z1 - Z0) / 10 + 1, t = new Int16Array(ter); for (let j = 0; j < H; j++) for (let i = 1; i < W; i++) t[j * W + i] += t[j * W + i - 1];
   const R = world.meta.sdfRes, SW = (X1 - X0) / R + 1, SH = (Z1 - Z0) / R + 1, s = new Uint8Array(sdf); for (let j = 0; j < SH; j++) for (let i = 1; i < SW; i++) s[j * SW + i] += s[j * SW + i - 1];
   const g = json(gnd); const nt = tre.byteLength / 6; const np = plc.byteLength / 5;
-  Object.assign(world, { X0, Z0, X1, Z1, terrain: t, tw: W, th: H, sdf: s, sw: SW, sh: SH, sr: R, bld, groundRaw: g, ...json(prp), outer: out,
+  Object.assign(world, { X0, Z0, X1, Z1, terrain: t, tw: W, th: H, sdf: s, sw: SW, sh: SH, sr: R, bld, shops: json(shp), groundRaw: g, ...json(prp), outer: out,
     trees: { n: nt, x: new Int16Array(tre, 0, nt), z: new Int16Array(tre, nt * 2, nt), k: new Uint8Array(tre, nt * 4, nt), s: new Uint8Array(tre, nt * 5, nt) },
     places: { n: np, x: new Int16Array(plc, 0, np), z: new Int16Array(plc, np * 2, np), c: new Uint8Array(plc, np * 4, np) },
     names: g.names, roads: g.roads.map((r) => ({ c: r[0], w: r[1] / 10, f: r[2], n: r[3], p: undelta(r[4]) })), rails: g.rails.map((r) => ({ c: r[0], b: r[1], n: r[2], p: undelta(r[3]) })), coast: g.coast.map(undelta), ferries: g.ferries.map((f) => ({ n: f[0], p: undelta(f[1]) })), _: 0, walls: g.walls.map((w) => ({ c: w[0], p: undelta(w[1]) })), ponds: g.ponds.map(undelta) });

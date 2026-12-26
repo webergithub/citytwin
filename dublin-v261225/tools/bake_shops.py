@@ -23,8 +23,9 @@ def cls(c):
         if k in c: return v or None
     return None
 # 店名比分类更可靠: Overture 的分类常常偏 (Boots 记成美容, 水管店记成服装), 名字里有明确行当词的以名字为准
-BYNAME = [(re.compile(p, re.I), v) for p, v in [(r'luggage storage|solicitor|accountan|architect|consult|\bsupplements\b|hospice|plumb|electrical contr|towbar|holding|recruit', None), (r'\bboots\b|pharma|chemist|eczane|optic|vision', 12), (r'butcher|kasap', 7), (r'barber|\bhair|salon|\bnails?\b|\bbrows?\b|lashes|kuaf', 13), (r'florist|flowers?\b|blooms?\b|çiçek', 16),
-    (r'book ?shop|\bbooks\b|kitabevi|\bHMV\b', 11), (r'\bvap(e|ing)\b|cigar', 28), (r'off.?licen[cs]e|\bwines?\b', 27), (r'bathroom|\btiles?\b|hardware|\bDIY\b|flooring|furniture|kitchens', 15), (r'dental|dentist|medical|clinic|credit union|\bbank\b|post office|\ban post\b', 17), (r'patagonia|sports\b|outfitter|clothing|menswear|boutique', 8), (r'bookmaker|casino|ladbrokes|paddy power|boylesports', 18), (r'\bcaf[eé]\b|coffee|kahve', 1), (r'\b(centra|spar|londis|mace|lidl|aldi|tesco|dealz|supervalu)\b', 6)]]
+BYNAME = [(re.compile(p, re.I), v) for p, v in [(r'\b(dr|doç|prof|av|avukat|uzm|psk|psikolog|dt|op|hukuk|noter\w*|mimar\w*|müşavir\w*|dernek|derneği|vakfı|sendika\w*|okulu|lisesi|cami\w*|hastane\w*|servis\w*)\b|luggage storage|solicitor|accountan|architect|consult|\bsupplements\b|hospice|plumb|electrical contr|towbar|holding|recruit', None), (r'\bboots\b|pharma|chemist|eczane|optic|vision', 12), (r'butcher|kasap', 7), (r'barber|\bhair|salon|\bnails?\b|\bbrows?\b|lashes|kuaf', 13), (r'florist|flowers?\b|blooms?\b|çiçek', 16),
+    (r'book ?shop|\bbooks\b|kitabevi|\bHMV\b', 11), (r'\bvap(e|ing)\b|cigar', 28), (r'off.?licen[cs]e|\bwines?\b', 27), (r'bathroom|\btiles?\b|hardware|\bDIY\b|flooring|furniture|kitchens', 15), (r'dental|dentist|medical|clinic|credit union|\bbank\b|post office|\ban post\b', 17), (r'patagonia|sports\b|outfitter|clothing|menswear|boutique', 8), (r'bookmaker|casino|ladbrokes|paddy power|boylesports', 18), (r'\bcaf[eé]\b|coffee|kahve', 1), (r'\beczane|\boptik\b|gözlük', 12), (r'\bberber|kuaför|kuafor|güzellik', 13), (r'\bmanav\b|\bbakkal|\bmarket\b|şarküteri|migros|\bbim\b|\bşok\b|a101|carrefour', 6), (r'börek|\bfırın|pastane|simit|unlu mam|baklava|tatlı|muhallebi', 4), (r'döner|dürüm|lahmacun|\bpide|çiğ ?köfte|kokoreç|midye|büfe\b', 5), (r'lokanta|restoran|restaurant|köfte|kebap|kebab|ocakbaşı|balık ?ev', 2), (r'meyhane', 3), (r'kuyumcu|sarraf|jewel|\baltın', 10),
+    (r'\bhalı|kilim|carpet|\brugs?\b|perde|kumaş', 25), (r'baharat|kuruyemiş|aktar\b|spice', 24), (r'lokum|şekerleme|şekerci|çikolata|turkish delight', 23), (r'kitabevi|sahaf|kırtasiye|plak\b|müzik ?ev', 11), (r'ayakkabı|\bçanta|\bderi\b|leather|shoes', 9), (r'giyim|tekstil|\bmoda\b|butik|triko|gelinlik|konfeksiyon', 8), (r'\bgsm\b|telefon|bilgisayar|elektronik|teknosa|turkcell|vodafone', 14), (r'hırdavat|nalbur|mobilya|züccaciye|yapı market', 15), (r'emlak|sigorta|döviz|\bptt\b|bankası?\b|exchange', 17), (r'aydınlatma|avize|çini\b|seramik|antik', 26), (r'\btekel\b', 27), (r'tütün', 28), (r'\botel\b|\bhotel\b|hostel|\bsuites?\b', 20), (r'\boto\b|lastik|otomotiv|motosiklet', 22), (r'\b(centra|spar|londis|mace|lidl|aldi|tesco|dealz|supervalu)\b', 6)]]
 def cls2(n, c):
     k = cls(c)
     if k is None: return None
@@ -36,6 +37,9 @@ CITYWORDS = re.compile(r"\b(dublin|baile atha cliath|istanbul|ireland|türkiye|t
 def clean(n):
     """店招上会写的短名: 去掉分店/地名后缀, 去掉网址和奇怪字符"""
     n = unicodedata.normalize('NFC', n).replace('’', "'").replace('`', "'").strip()
+    if len(re.sub(r'\D', '', n)) > 6: return None      # 名字里带电话号码的不用
+    n = re.sub(r'(?i)\s+(sanayi|san\.?|ticaret|tic\.?|ithalat|ihracat|pazarlama|paz\.)(\s|$).*', '', n)
+    if n == n.lower() and ' ' in n: n = ' '.join((w[0].replace('i', 'İ') if 'ı' in n or 'ş' in n or 'ğ' in n else w[0]).upper()+w[1:] for w in n.split())
     if re.search(r'@|www|\.(com|ie|net|org|tr)\b|http|#|\bltd\b.*\bltd\b', n, re.I): n = re.sub(r'(?i)^www\.|\.(com|ie|net|org)(\.tr)?.*$', '', n)
     n = re.split(r'\s+[-–—|:•/]\s*|\s*[,(\[]|\s{2,}|\s@', n)[0]; n = re.sub(r'(?i)\b(ltd|limited|teoranta|t/a.*|a\.ş\.?|tic\.?|san\.?|şti\.?)\b\.?', '', n).strip(' .-&')
     m = CITYWORDS.search(n); n = n[:m.start()].strip(' -&') if m and m.start() > 5 else n

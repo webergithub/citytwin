@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { patch, U } from './shared.js';
+import { addTile, dropTile } from './physics.js';
+import { roadBits } from './street.js';
 import { world, ensureTiles, tileSlice } from './data.js';
 import META from './fronts.json';
 import { PAL } from './city/shops.js';
@@ -133,12 +135,12 @@ export class Buildings {
   update(cam) {
     for (let i = 0; i < this.n; i++) {
       const [x, z] = this.center(i), d = Math.max(Math.abs(x - cam.x), Math.abs(z - cam.z)) - 200; let e = this.t.get(i); const far = this.q.bldDist, det = this.q.detDist;
-      if (d < far) { if (!e) { this.t.set(i, e = { base: null, det: null, s: 1, ds: 0 }); this.pool.run({ t: 'bld', i, tiles: [i], detail: false }, d).then((r) => { e.s = 2; this.loaded++; if (!r.idx.length) return; e.base = toMesh(r, this.mat, x, z); e.full = r.idx.length; e.split = r.split; this.group.add(e.base); this.onAdd && this.onAdd(); }); } }
-      else if (e && d > far + 500 && e.s === 2) { if (e.base) { this.group.remove(e.base); e.base.geometry.dispose(); } if (e.det) { this.group.remove(e.det); e.det.geometry.dispose(); } this.t.delete(i); continue; }
+      if (d < far) { if (!e) { this.t.set(i, e = { base: null, det: null, s: 1, ds: 0 }); this.pool.run({ t: 'bld', i, tiles: [i], detail: false }, d).then((r) => { e.s = 2; this.loaded++; if (r.sol) addTile(i, r.sol, null); if (!r.idx.length) return; e.base = toMesh(r, this.mat, x, z); e.full = r.idx.length; e.split = r.split; this.group.add(e.base); this.onAdd && this.onAdd(); }); } }
+      else if (e && d > far + 500 && e.s === 2) { if (e.base) { this.group.remove(e.base); e.base.geometry.dispose(); } if (e.det) { this.group.remove(e.det); e.det.geometry.dispose(); } this.t.delete(i); dropTile(i); dropTile(~i); continue; }
       if (!e) continue; if (e.base) { const c = d < this.q.midDist * 1.4 ? e.full : e.split, R = e.base.geometry.drawRange; if (R.count !== c) e.base.geometry.setDrawRange(0, c); }
-      if (d < det && !e.ds) { e.ds = 1; this.pool.run({ t: 'bld', i, tiles: [i], detail: true }, d + 150).then((r) => { if (e.ds !== 1) return; e.ds = 2; if (!r.idx.length) return; e.det = toMesh(r, this.mat, x, z); this.group.add(e.det); if (r.spill) { e.sp = spillMesh(r.spill); e.sp.position.set(x, 0, z); this.group.add(e.sp); } }); }
+      if (d < det && !e.ds) { e.ds = 1; this.pool.run({ t: 'bld', i, tiles: [i], detail: true, rd: roadBits(x - 206, z - 206, x + 206, z + 206) }, d + 150).then((r) => { if (e.ds !== 1) return; e.ds = 2; if (r.sol) addTile(~i, r.sol, r.pf); if (!r.idx.length) return; e.det = toMesh(r, this.mat, x, z); this.group.add(e.det); if (r.spill) { e.sp = spillMesh(r.spill); e.sp.position.set(x, 0, z); this.group.add(e.sp); } }); }
       if (e.sp) { e.sp.visible = U.uNight.value > .03; if (d > det + 200) { this.group.remove(e.sp); e.sp.geometry.dispose(); e.sp = null; } }
-      if (e.det && d > det + 200) { this.group.remove(e.det); e.det.geometry.dispose(); e.det = null; e.ds = 0; }
+      if (e.det && d > det + 200) { this.group.remove(e.det); e.det.geometry.dispose(); e.det = null; e.ds = 0; dropTile(~i); }
     }
   }
 }

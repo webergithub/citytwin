@@ -12,7 +12,10 @@ three.js 0.188 + vite，纯静态，`base:'./'` 可放任意子路径。
 | `terrain.js` `water.js` `sky.js` | 地面/驳岸、水、天空与昼夜曝光 |
 | `street.js` `traffic.js` `people.js` | 街具与停车、车流/电车/船/海鸥、行人 |
 | `bridges.js` + `city/bridges.js` | 自动桥 + 手工桥 |
-| `game.js` `player.js` `nav.js` | 玩法、移动碰撞、寻路 |
+| `rails.js` + `city/rail.js` | 轨道：平滑、分类（嵌入/道砟/铺面板）、高度、远近两层网格 |
+| `city/tram.js` | 本城电车：编组、车身贴图、目的地、车号 |
+| `physics.js` | 实体索引与碰撞：人、车、无人机共用 |
+| `game.js` `player.js` `nav.js` | 玩法、移动、寻路 |
 
 ## Geo（建筑尺度）
 

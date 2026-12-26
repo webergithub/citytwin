@@ -1,6 +1,7 @@
 /* 后台线程: 建筑瓦片几何 + 地面材质栅格 */
+import { RAIL } from './city/rail.js';
 import earcut from 'three/src/extras/lib/earcut.js';
-import { Geo, K, transfer, hash } from './geo.js';
+import { Geo, K, transfer, hash, solids } from './geo.js';
 import { mosque } from './mosque.js';
 import { LM } from './city/landmarks.js';
 import { dress, frontQuad, frontDetail } from './fronts.js';
@@ -15,7 +16,7 @@ onmessage = (e) => {
     for (const q of m.custom) if (q.tile !== false) { const k = tkey(q.x, q.z); (cByTile.get(k) || cByTile.set(k, []).get(k)).push(q); }
     if (m.ground) initGround(m.ground); return; }
   let r, tr;
-  if (m.t === 'bld') { const g = buildTile(m.i, m.detail, m.rec[0], m.shops); r = g; tr = g.idx.length ? transfer(g) : []; }
+  if (m.t === 'bld') { setRoads(m.rd); const g = buildTile(m.i, m.detail, m.rec[0], m.shops); r = g; tr = g.idx.length ? transfer(g) : []; }
   if (m.t === 'gnd') { r = rasterTile(m.x, m.z, m.size, m.px, m.rec); tr = [r.data.buffer]; }
   postMessage({ id: m.id, r }, tr);
 };
@@ -92,13 +93,15 @@ function buildTile(ti, detail, rec, shops) {
         g.set(K.TILE, b.rc, 1, b.seed); const sl = b.kind === 1 ? Math.min(2, b.rh / Math.max(1, Math.min(...LL.filter((l) => l > 1)) / 2)) : b.cls === 9 ? 1.05 : A > 900 ? .3 : A > 380 ? .42 : b.geo ? .5 + rnd(2) * .12 : .6 + rnd(2) * .16, cap = b.kind === 1 || b.cls === 9 ? 9 : 9.6 / Math.max(4, A / Math.max(...LL)); b.ridge = hipRoof(g, P, b.kind === 1 ? wtop : top, Math.min(sl, cap), skip, kind, b.wc, b.geo ? .04 : A < 40 ? .16 : .34);
       } else flat(g, b.rings, (b.kind === 1 && b.roof ? wtop : top) - (parapet ? .1 : 0), b.cls === 11 ? K.METAL : K.FLAT, b.rc);
       if (b.kind === 0 && b.cls < 10) { const sd = g.seed, or = g.or, f = () => { g.seed = sd; g.or = or; g.vs = VS; massing(g, b, rnd, y0, top, kind); g.vs = 1; }; if (b.cls === 9) f(); else late.push(f); }
-    } else if (b.kind === 0 && b.cls < 10) details(g, b, rnd, y0, top, isTiled, ox, oz);
+    } else if (b.kind === 0 && b.cls < 10) { details(g, b, rnd, y0, top, isTiled, ox, oz); if (b.cls === 9 || isTiled && !b.geo && b.fl === 2) (g.bay ||= []).push((q) => { q.seed = b.seed; q.vs = 1; massing(q, b, rnd, y0, top, kind); }); }
   }
-  if (!detail) {
+  const m0 = g.ni; if (!detail) {
     g.or = 128; g.vs = 1; for (const m of mByTile.get(ti) || []) mosque(g, m, ox, oz, hAt);
     for (const c of cByTile.get(ti) || []) { g.or = c.o && c.o.lit === false ? 0 : 128; LM[c.k](g, c.x - ox, c.z - oz, c.o && c.o.y !== undefined ? c.o.y : hAt(c.x, c.z), c.o || {}, (x, z) => hAt(x + ox, z + oz)); }
   }
-  const split = g.ni; for (const f of late) f(); const o = g.out(); o.split = split; if (g.sp.length) o.spill = new Float32Array(g.sp); return o;
+  const split = g.ni; for (const f of late) f(); const o = g.out(); o.split = split;
+  /* 挡人的线段: 地标取本体 (矮于 .85 m 的台阶不算), 近景取石阶/铁栏/货架与凸窗门廊 */
+  if (detail) { const q = [], b = new Geo(4000); b.or = 0; for (const f of g.bay || []) f(b); solids(g, hAt, ox, oz, [[0, g.ni]], q); if (b.ni) solids(b, hAt, ox, oz, [[0, b.ni]], q); o.sol = new Float32Array(q); o.pf = new Float32Array(g.pf || []); } else if (split > m0) { const q = solids(g, hAt, ox, oz, [[m0, split]]), k = []; for (let i = 0; i < q.length; i += 6) if (q[i + 5] - Math.min(hAt(q[i], q[i + 1]), hAt(q[i + 2], q[i + 3])) > .85) k.push(q[i], q[i + 1], q[i + 2], q[i + 3], q[i + 4], q[i + 5]); o.sol = new Float32Array(k); } if (g.sp.length) o.spill = new Float32Array(g.sp); return o;
 }
 function flat(g, rings, y, k, col, down) {
   const v = [], hs = []; rings.forEach((r, i) => { if (i) hs.push(v.length / 2); for (const p of r) v.push(p[0], p[1]); }); const t = earcut(v, hs); g.set(k, col, 1, g.seed); const s = g.n; const ny = down ? -1 : 1; for (let i = 0; i < v.length; i += 2) g.v(v[i], y, v[i + 1], 0, ny, 0, v[i], v[i + 1]);
@@ -131,15 +134,19 @@ const mid = (R) => { let x = 0, z = 0; for (const p of R) { x += p[0]; z += p[1]
 const inside = (R, x, z) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 /* 近景细节: 乔治亚门前石阶与铁栏、店面雨棚与悬挂招牌、公寓阳台、屋顶设备、门廊 */
 function rail(g, a, c, y, h = 1.05, col = [22, 24, 26]) { g.set(K.METAL, col, 1, 200); g.wall(...a, ...c, y, y + h); }
+/* 本瓦片的路中线, 25 m 格; onRoad: 点离任一路中线不到 m 米 */
+let RD = null; const rk = (x, z) => Math.floor(x / 25) * 8192 + Math.floor(z / 25);
+function setRoads(a) { RD = null; if (!a) return; RD = new Map(); for (let i = 0; i < a.length; i += 4) { const s = [a[i], a[i + 1], a[i + 2], a[i + 3]]; for (let u = Math.floor((Math.min(s[0], s[2]) - 2) / 25); u <= Math.floor((Math.max(s[0], s[2]) + 2) / 25); u++) for (let v = Math.floor((Math.min(s[1], s[3]) - 2) / 25); v <= Math.floor((Math.max(s[1], s[3]) + 2) / 25); v++) { const k = u * 8192 + v; (RD.get(k) || RD.set(k, []).get(k)).push(s); } } }
+const onRoad = (x, z, m) => { if (RD) for (const [ax, az, bx, bz] of RD.get(rk(x, z)) || []) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < m) return true; } return false; };
 function details(g, b, rnd, y0, top, tiled, ox, oz) {
   const R = b.rings[0], n = R.length, fh = b.h / b.fl; const [cx, cz, ax] = mid(R);
   for (let i = 0; i < n; i++) {
     const f = b.flags[0][i]; if (f & 1) continue; const a = R[i], c = R[(i + 1) % n], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 3) continue; const u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L], nx = u[1], nz = -u[0]; const P = (s, d) => [a[0] + u[0] * s + nx * d, a[1] + u[1] * s + nz * d]; const r = (k) => rnd(40 + i * 17 + k); const w0 = P(L / 2, 1), gy = hAt(w0[0] + ox, w0[1] + oz), lvl = Math.abs(gy - y0) < 1.3;
-    const sh = b.sh && b.sh.get(i); if (sh) for (const q of sh) { frontDetail(g, q, P, u, [nx, nz]);
+    const sh = b.sh && b.sh.get(i); if (sh) for (const q of sh) { q.lane = [.4, .5, .6, .8, .2].some((t) => { const w = P(q.a + q.w * t, 1); return onRoad(w[0] + ox, w[1] + oz, 1.3); }); frontDetail(g, q, P, u, [nx, nz]);
       if (q.S !== 5) for (const [s, U] of [[q.a - .9, 0], [q.a + q.w * .5, .5], [q.a + q.w + .9, 1]]) for (const [d, V] of [[.1, 0], [2.2, .5], [4.6, 1]]) { const w = P(s, d); g.sp.push(w[0], hAt(w[0] + ox, w[1] + oz) + .1, w[1], U, V); } }   // 夜里橱窗漏到人行道上的光
     else if (b.geo && (f & 2) && L > 4.4 && lvl) { // 门前石阶 + 地下室采光井铁栏
-      const nb = Math.max(1, Math.floor((L - .3) / 2.45)), bw = L / nb, per = Math.max(3, Math.floor(7.6 / bw + .5)), D = 1.75, y = Math.min(gy, y0) - .05, ir = r(1) < .85; let s0 = .05; /* 每个门牌一扇门, 与着色器里的 per 一致 */
-      for (let q = 0; q < nb; q += per) { if (q && q + 1.5 >= nb) break; const dx = (q + .5) * bw; g.set(K.PLAIN, [176, 172, 164]); g.box(...P(dx, .6), .85, .6, y0 - .8, y0 + .03, u); g.box(...P(dx, 1.35), .85, .18, y0 - .8, y0 - .14, u); if (!ir) continue; for (const e of [dx - .82, dx + .82]) rail(g, P(e, .05), P(e, D), y, 1.2); if (dx - .82 - s0 > .4) rail(g, P(s0, D), P(dx - .82, D), y, 1.2); s0 = dx + .82; }
+      const nb = Math.max(1, Math.floor((L - .3) / 2.45)), bw = L / nb, per = Math.max(3, Math.floor(7.6 / bw + .5)), D = 1.75, y = Math.min(gy, y0) - .05, ir = r(1) < .85 && !(() => { for (let s = .3; s < L; s += .6) { const w = P(s, 1.4); if (onRoad(w[0] + ox, w[1] + oz, 1.05)) return true; } return false; })(); /* 窄巷里不设铁栏 */ let s0 = .05; /* 每个门牌一扇门, 与着色器里的 per 一致 */
+      for (let q = 0; q < nb; q += per) { if (q && q + 1.5 >= nb) break; const dx = (q + .5) * bw; g.set(K.PLAIN, [176, 172, 164]); g.box(...P(dx, .6), .85, .6, y0 - .8, y0 + .03, u); g.box(...P(dx, 1.35), .85, .18, y0 - .8, y0 - .14, u); for (const [d, h, t] of [[.6, .6, .03], [1.35, .18, -.14]]) { const w = P(dx, d); (g.pf ||= []).push(w[0] + ox, w[1] + oz, u[0], u[1], .85, h, y0 + t); } if (!ir) continue; for (const e of [dx - .82, dx + .82]) rail(g, P(e, .05), P(e, D), y, 1.2); if (dx - .82 - s0 > .4) rail(g, P(s0, D), P(dx - .82, D), y, 1.2); s0 = dx + .82; }
       if (ir) { if (L - .05 - s0 > .4) rail(g, P(s0, D), P(L - .05, D), y, 1.2); rail(g, P(L - .05, .05), P(L - .05, D), y, 1.2); } }
     else if (!b.geo && b.fl > 3 && b.cls < 3 && r(2) < .7 && !(f & 8)) { // 公寓阳台: 玻璃/金属栏板
       const m = Math.max(1, Math.round(L / (5.5 + rnd(41) * 3))), w = L / m; if (L > 5) for (let k = 0; k < m; k++) if (hash(b.id + k * 5 + i) < .7) for (let q = 1; q < Math.min(b.fl, 12); q++) { const y = y0 + q * fh, hw = Math.min(w * .32, 1.7); g.set(K.PLAIN, [190, 190, 188]); g.box(...P((k + .5) * w, .65), hw, .65, y - .16, y, u); const q0 = P((k + .5) * w - hw, .02), q1 = P((k + .5) * w - hw, 1.28), q2 = P((k + .5) * w + hw, 1.28), q3 = P((k + .5) * w + hw, .02); g.set(K.METAL, [120, 126, 130], 1, 200); for (const [s, t] of [[q0, q1], [q1, q2], [q2, q3]]) g.wall(...s, ...t, y, y + 1.05); } }
@@ -158,7 +165,7 @@ function initGround(d) {
   const CELL = 200, NX = GNX = Math.ceil((D.meta.bounds[2] - X0) / 200), NZ = GNZ = Math.ceil((D.meta.bounds[3] - Z0) / 200); const mk = () => Array.from({ length: NX * NZ }, () => []); gi = { roads: mk(), areas: mk(), rails: mk(), ponds: mk(), CELL, NX };
   const dec = (a) => { const o = new Float32Array(a.length); let x = 0, z = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; o[i] = x / 10; o[i + 1] = z / 10; } return o; };
   const add = (L, f, p, pad) => { let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); e = Math.max(e, p[i + 1]); } const i0 = Math.max(0, Math.floor((a - pad - X0) / CELL)), i1 = Math.min(NX - 1, Math.floor((c + pad - X0) / CELL)), j0 = Math.max(0, Math.floor((b - pad - Z0) / CELL)), j1 = Math.min(NZ - 1, Math.floor((e + pad - Z0) / CELL)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) L[j * NX + i].push(f); };
-  G = { roads: d.roads.map((r, i) => ({ i, c: r[0], w: r[1] / 10, f: r[2], p: dec(r[4]) })), areas: d.areas.map((a, i) => ({ i, c: a[0], r: a.slice(1).map(dec) })), rails: d.rails.map((r, i) => ({ i, c: r[0], b: r[1], p: dec(r[3]) })), ponds: d.ponds.map((p, i) => ({ i, r: p.map(dec) })) };
+  G = { roads: d.roads.map((r, i) => ({ i, c: r[0], w: r[1] / 10, f: r[2], p: dec(r[4]) })), areas: d.areas.map((a, i) => ({ i, c: a[0], r: a.slice(1).map(dec) })), rails: d.rails.map((r, i) => ({ i, c: r[0], b: r[1], nm: typeof r[2] === 'string' ? r[2] : d.names[r[2]] || '', p: dec(r[3]) })), ponds: d.ponds.map((p, i) => ({ i, r: p.map(dec) })) };
   for (const r of G.roads) add(gi.roads, r, r.p, r.w / 2 + 4); for (const a of G.areas) add(gi.areas, a, a.r[0], 1); for (const r of G.rails) add(gi.rails, r, r.p, 4); for (const r of G.ponds) add(gi.ponds, r, r.r[0], 2);
 }
 let cv, cx2, cva, cxa;
@@ -178,6 +185,7 @@ function rasterTile(x0, z0, size, px, recs) {
   c.lineJoin = 'round';
   for (const a of pick(gi.areas)) { if (a.c === 4 && !a.g) a.g = field(a.r[0]); if (a.c === 4 && a.g.A > 1800) { turf(c, a, s, path); continue; } c.beginPath(); for (const r of a.r) path(r, c, true); c.fillStyle = AC[a.c]; c.fill('evenodd'); if (a.c === 4 && s > 1) { c.strokeStyle = C.paint; c.lineWidth = .12; c.setLineDash([]); c.stroke(); } }
   const roads = pick(gi.roads).filter((r) => !(r.f & 1)); const fine = s > 1.5;
+  /* 路面电车两旁铺满铺装, 不露土 */ for (const r of pick(gi.rails)) if (r.c === 0 && !r.b) for (let i = 0; i + 3 < r.p.length; i += 2) if (RAIL.paved(r.nm, (r.p[i] + r.p[i + 2]) / 2, (r.p[i + 1] + r.p[i + 3]) / 2)) line(r.p.slice(i, i + 4), 7, C.walk, null, 'round');
   for (const r of roads) if (r.c >= 1 && r.c <= 5 || r.c === 7) line(r.p, r.w + (r.c <= 3 ? 5 : r.c === 7 ? .8 : 2.6), C.walk, null, 'round');
   for (const r of roads) if (r.c === 9) line(r.p, r.w, r.f & 4 ? C.dirt : C.walk, null, 'round');
   for (const r of roads) if (r.c === 10) { line(r.p, r.w, C.walk); if (fine) line(r.p, r.w, C.yard, [.09, .28]); }
@@ -186,7 +194,7 @@ function rasterTile(x0, z0, size, px, recs) {
   for (const r of roads) if (r.c <= 4) line(r.p, r.w, r.f & 2 && r.c === 4 ? C.sett : C.asph, null, 'round');
   if (fine) for (const r of roads) { if (r.c <= 3 && !(r.f & 2)) { line(r.p, .15, C.paint, [3, 5]); if (r.c <= 2) { line(r.p, .12, C.paint, null, 'butt', r.w / 2 - .4); line(r.p, .12, C.paint, null, 'butt', -r.w / 2 + .4); } } }
   if (fine) for (const r of roads) if (r.f & 8) line(r.p, 3.2, C.paint, [.5, .55]);
-  for (const r of pick(gi.rails)) { if (r.b) continue; if (r.c === 0) line(r.p, 2.7, C.sett); else if (r.c === 2) line(r.p, 3.6, C.dirt); }
+  for (const r of pick(gi.rails)) { if (r.b) continue; if (r.c === 0) line(r.p, 2.2, C.sett); else if (r.c === 2) line(r.p, 3.6, C.dirt); }
   // 运河/溪流/池塘: 石砌驳边 + 水面 (砂土色 + A=0 表示水)
   const ponds = pick(gi.ponds), pp = (x) => { x.beginPath(); for (const p of ponds) for (const r of p.r) path(r, x, true); }; if (ponds.length) { if (fine) { pp(c); c.strokeStyle = C.walk; c.lineWidth = 1.1; c.setLineDash([]); c.stroke(); } pp(c); c.fillStyle = C.dirt; c.fill('evenodd'); }
   // AO

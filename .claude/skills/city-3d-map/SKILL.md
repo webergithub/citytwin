@@ -75,6 +75,7 @@ python3 <skill>/scripts/shots.py . $W/a.png "13|0,900,400,0,0,0" "13|某条主�
 3. 数据里已有像样部件的（塔、穹顶）不用重做，只补缺的（柱廊、雕像、尖塔）。整栋重做的，用 `style.py` 的 `DROP` 或 config 的 `SKIP` 去掉原建筑。
 4. 桥：`probe.py bridges` 查端点和宽度，填 `bridges.js` 的 `LIST`。沿河城市的桥是第一眼看到的东西，值得逐座做。
 5. `config.js`：9 个街区出生点、地图标注、人名、文案、线索、车队颜色、船线、水色。`props.js`：国旗、巴士、船。
+- 轨道填 `rail.js`（轨距、铺装范围、供电轨），电车改 `tram.js`（编组、门窗表、配色、目的地）；检查项见 `references/realism.md` 的“轨道与电车”。
 
 ### 5. 细节优化
 

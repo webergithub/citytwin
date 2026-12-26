@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { patch } from './shared.js';
+import { patch, U } from './shared.js';
 import { world, ensureTiles, tileSlice } from './data.js';
 import META from './fronts.json';
 import { PAL } from './city/shops.js';
@@ -122,6 +122,10 @@ export class Pool {
   }
 }
 const shopList = (ti) => { const a = world.shops.t[ti]; if (!a) return null; const o = []; for (let i = 0; i < a.length; i += 7) o.push({ b: a[i], e: a[i + 1], a: a[i + 2] / 20, w: a[i + 3] / 4, c: a[i + 4], n: a[i + 5] < 0 ? '' : world.shops.n[a[i + 5]], s: a[i + 6] }); return o; };
+/* 橱窗漏光: 每家店 3×3 顶点贴地片, 夜里叠加 */
+const spillMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight }, vertexShader: 'varying vec2 vQ; attribute vec2 aQ; void main(){ vQ = aQ; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vQ; uniform float uNight; void main(){ float e = smoothstep(0., .22, vQ.x) * smoothstep(1., .78, vQ.x), f = 1. - vQ.y; gl_FragColor = vec4(vec3(1., .74, .44) * e * f * f * .30 * uNight, 1.); }', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+function spillMesh(a) { const n = a.length / 5, pos = new Float32Array(n * 3), q = new Float32Array(n * 2), ix = []; for (let i = 0; i < n; i++) { pos.set(a.subarray(i * 5, i * 5 + 3), i * 3); q[i * 2] = a[i * 5 + 3]; q[i * 2 + 1] = a[i * 5 + 4]; } for (let b = 0; b < n; b += 9) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const v = b + i * 3 + j; ix.push(v, v + 1, v + 3, v + 1, v + 4, v + 3, v, v + 3, v + 1, v + 1, v + 3, v + 4); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aQ', new THREE.BufferAttribute(q, 2)); g.setIndex(ix); const m = new THREE.Mesh(g, spillMat); m.renderOrder = 2; return m; }
 /* 建筑流式加载: 基础体块随视距, 细节仅近景 */
 export class Buildings {
   constructor(scene, pool, q) { this.scene = scene; this.pool = pool; this.q = q; this.mat = buildingMaterial(); this.t = new Map(); const m = world.meta; this.n = m.ntx * m.ntz; this.group = new THREE.Group(); scene.add(this.group); this.loaded = 0; }
@@ -129,9 +133,11 @@ export class Buildings {
   update(cam) {
     for (let i = 0; i < this.n; i++) {
       const [x, z] = this.center(i), d = Math.max(Math.abs(x - cam.x), Math.abs(z - cam.z)) - 200; let e = this.t.get(i); const far = this.q.bldDist, det = this.q.detDist;
-      if (d < far) { if (!e) { this.t.set(i, e = { base: null, det: null, s: 1, ds: 0 }); this.pool.run({ t: 'bld', i, tiles: [i], detail: false }, d).then((r) => { e.s = 2; this.loaded++; if (!r.idx.length) return; e.base = toMesh(r, this.mat, x, z); this.group.add(e.base); this.onAdd && this.onAdd(); }); } }
+      if (d < far) { if (!e) { this.t.set(i, e = { base: null, det: null, s: 1, ds: 0 }); this.pool.run({ t: 'bld', i, tiles: [i], detail: false }, d).then((r) => { e.s = 2; this.loaded++; if (!r.idx.length) return; e.base = toMesh(r, this.mat, x, z); e.full = r.idx.length; e.split = r.split; this.group.add(e.base); this.onAdd && this.onAdd(); }); } }
       else if (e && d > far + 500 && e.s === 2) { if (e.base) { this.group.remove(e.base); e.base.geometry.dispose(); } if (e.det) { this.group.remove(e.det); e.det.geometry.dispose(); } this.t.delete(i); continue; }
-      if (!e) continue; if (d < det && !e.ds) { e.ds = 1; this.pool.run({ t: 'bld', i, tiles: [i], detail: true }, d + 150).then((r) => { if (e.ds !== 1) return; e.ds = 2; if (!r.idx.length) return; e.det = toMesh(r, this.mat, x, z); this.group.add(e.det); }); }
+      if (!e) continue; if (e.base) { const c = d < this.q.midDist * 1.4 ? e.full : e.split, R = e.base.geometry.drawRange; if (R.count !== c) e.base.geometry.setDrawRange(0, c); }
+      if (d < det && !e.ds) { e.ds = 1; this.pool.run({ t: 'bld', i, tiles: [i], detail: true }, d + 150).then((r) => { if (e.ds !== 1) return; e.ds = 2; if (!r.idx.length) return; e.det = toMesh(r, this.mat, x, z); this.group.add(e.det); if (r.spill) { e.sp = spillMesh(r.spill); e.sp.position.set(x, 0, z); this.group.add(e.sp); } }); }
+      if (e.sp) { e.sp.visible = U.uNight.value > .03; if (d > det + 200) { this.group.remove(e.sp); e.sp.geometry.dispose(); e.sp = null; } }
       if (e.det && d > det + 200) { this.group.remove(e.det); e.det.geometry.dispose(); e.det = null; e.ds = 0; }
     }
   }

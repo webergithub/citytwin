@@ -64,7 +64,7 @@ function shopsOf(b, L, ox, oz) {
 }
 function buildTile(ti, detail, rec, shops) {
   const byB = new Map(); for (const q of shops || []) (byB.get(q.b) || byB.set(q.b, []).get(q.b)).push(q);
-  const g = new Geo(detail ? 30000 : 16000); const ox = X0 + (ti % NTX + .5) * TILE, oz = Z0 + ((ti / NTX | 0) + .5) * TILE;
+  const g = new Geo(detail ? 30000 : 16000), late = []; g.sp = []; /* late: 小体块放在索引末尾, 远处用 drawRange 跳过 */ const ox = X0 + (ti % NTX + .5) * TILE, oz = Z0 + ((ti / NTX | 0) + .5) * TILE;
   const all = [...records(rec)].filter((b) => { const p = b.rings[0][0]; return !D.skip.some((s) => Math.hypot(p[0] + ox - s[0], p[1] + oz - s[1]) < s[2] + 6); }); for (const b of all) if (b.minh > 0) { // 悬空部件: 下方无支撑则落地
     let x = 0, z = 0; for (const p of b.rings[0]) { x += p[0]; z += p[1]; } x /= b.rings[0].length; z /= b.rings[0].length; if (!all.some((o) => o !== b && o.minh < b.minh && o.h >= b.minh - 1.2 && inside(o.rings[0], x, z))) b.minh = 0; else if (b.kind === 1) { let s = 0; for (const o of all) if (o !== b && o.minh < b.minh - .5 && inside(o.rings[0], x, z)) s = Math.max(s, Math.min(o.h - (o.roof ? o.rh : 0), b.minh)); if (s < b.minh) b.minh = Math.max(0, s - .3); } } // 与下方支撑之间的空隙补上
   for (const b of all) {
@@ -91,14 +91,14 @@ function buildTile(ti, detail, rec, shops) {
         b.gab = P.map((p, i) => skip[i] ? [p, P[(i + 1) % n], LL[i]] : null).filter(Boolean);
         g.set(K.TILE, b.rc, 1, b.seed); const sl = b.kind === 1 ? Math.min(2, b.rh / Math.max(1, Math.min(...LL.filter((l) => l > 1)) / 2)) : b.cls === 9 ? 1.05 : A > 900 ? .3 : A > 380 ? .42 : b.geo ? .5 + rnd(2) * .12 : .6 + rnd(2) * .16, cap = b.kind === 1 || b.cls === 9 ? 9 : 9.6 / Math.max(4, A / Math.max(...LL)); b.ridge = hipRoof(g, P, b.kind === 1 ? wtop : top, Math.min(sl, cap), skip, kind, b.wc, b.geo ? .04 : A < 40 ? .16 : .34);
       } else flat(g, b.rings, (b.kind === 1 && b.roof ? wtop : top) - (parapet ? .1 : 0), b.cls === 11 ? K.METAL : K.FLAT, b.rc);
-      if (b.kind === 0 && b.cls < 10) { g.vs = VS; massing(g, b, rnd, y0, top, kind); g.vs = 1; }
+      if (b.kind === 0 && b.cls < 10) { const sd = g.seed, or = g.or, f = () => { g.seed = sd; g.or = or; g.vs = VS; massing(g, b, rnd, y0, top, kind); g.vs = 1; }; if (b.cls === 9) f(); else late.push(f); }
     } else if (b.kind === 0 && b.cls < 10) details(g, b, rnd, y0, top, isTiled, ox, oz);
   }
   if (!detail) {
     g.or = 128; g.vs = 1; for (const m of mByTile.get(ti) || []) mosque(g, m, ox, oz, hAt);
     for (const c of cByTile.get(ti) || []) { g.or = c.o && c.o.lit === false ? 0 : 128; LM[c.k](g, c.x - ox, c.z - oz, c.o && c.o.y !== undefined ? c.o.y : hAt(c.x, c.z), c.o || {}, (x, z) => hAt(x + ox, z + oz)); }
   }
-  return g.out();
+  const split = g.ni; for (const f of late) f(); const o = g.out(); o.split = split; if (g.sp.length) o.spill = new Float32Array(g.sp); return o;
 }
 function flat(g, rings, y, k, col, down) {
   const v = [], hs = []; rings.forEach((r, i) => { if (i) hs.push(v.length / 2); for (const p of r) v.push(p[0], p[1]); }); const t = earcut(v, hs); g.set(k, col, 1, g.seed); const s = g.n; const ny = down ? -1 : 1; for (let i = 0; i < v.length; i += 2) g.v(v[i], y, v[i + 1], 0, ny, 0, v[i], v[i + 1]);
@@ -135,7 +135,8 @@ function details(g, b, rnd, y0, top, tiled, ox, oz) {
   const R = b.rings[0], n = R.length, fh = b.h / b.fl; const [cx, cz, ax] = mid(R);
   for (let i = 0; i < n; i++) {
     const f = b.flags[0][i]; if (f & 1) continue; const a = R[i], c = R[(i + 1) % n], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 3) continue; const u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L], nx = u[1], nz = -u[0]; const P = (s, d) => [a[0] + u[0] * s + nx * d, a[1] + u[1] * s + nz * d]; const r = (k) => rnd(40 + i * 17 + k); const w0 = P(L / 2, 1), gy = hAt(w0[0] + ox, w0[1] + oz), lvl = Math.abs(gy - y0) < 1.3;
-    const sh = b.sh && b.sh.get(i); if (sh) for (const q of sh) frontDetail(g, q, P, u, [nx, nz]);
+    const sh = b.sh && b.sh.get(i); if (sh) for (const q of sh) { frontDetail(g, q, P, u, [nx, nz]);
+      if (q.S !== 5) for (const [s, U] of [[q.a - .9, 0], [q.a + q.w * .5, .5], [q.a + q.w + .9, 1]]) for (const [d, V] of [[.1, 0], [2.2, .5], [4.6, 1]]) { const w = P(s, d); g.sp.push(w[0], hAt(w[0] + ox, w[1] + oz) + .1, w[1], U, V); } }   // 夜里橱窗漏到人行道上的光
     else if (b.geo && (f & 2) && L > 4.4 && lvl) { // 门前石阶 + 地下室采光井铁栏
       const nb = Math.max(1, Math.floor((L - .3) / 2.45)), bw = L / nb, per = Math.max(3, Math.floor(7.6 / bw + .5)), D = 1.75, y = Math.min(gy, y0) - .05, ir = r(1) < .85; let s0 = .05; /* 每个门牌一扇门, 与着色器里的 per 一致 */
       for (let q = 0; q < nb; q += per) { if (q && q + 1.5 >= nb) break; const dx = (q + .5) * bw; g.set(K.PLAIN, [176, 172, 164]); g.box(...P(dx, .6), .85, .6, y0 - .8, y0 + .03, u); g.box(...P(dx, 1.35), .85, .18, y0 - .8, y0 - .14, u); if (!ir) continue; for (const e of [dx - .82, dx + .82]) rail(g, P(e, .05), P(e, D), y, 1.2); if (dx - .82 - s0 > .4) rail(g, P(s0, D), P(dx - .82, D), y, 1.2); s0 = dx + .82; }
@@ -161,6 +162,12 @@ function initGround(d) {
   for (const r of G.roads) add(gi.roads, r, r.p, r.w / 2 + 4); for (const a of G.areas) add(gi.areas, a, a.r[0], 1); for (const r of G.rails) add(gi.rails, r, r.p, 4); for (const r of G.ponds) add(gi.ponds, r, r.r[0], 2);
 }
 let cv, cx2, cva, cxa;
+/* 大球场 (足球 / 盖尔运动 / 橄榄球): 草皮 + 5 m 割草条纹 + 边线与中线; 小场地 (网球 / 篮球) 才是硬地 */
+function field(p) { let L = 0, u = [1, 0], A = 0; const n = p.length; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz); A += p[i] * p[j + 1] - p[j] * p[i + 1]; if (l > L) { L = l; u = [dx / l, dz / l]; } }
+  const b = [1e9, -1e9, 1e9, -1e9]; for (let i = 0; i < n; i += 2) { const s = p[i] * u[0] + p[i + 1] * u[1], t = -p[i] * u[1] + p[i + 1] * u[0]; b[0] = Math.min(b[0], s); b[1] = Math.max(b[1], s); b[2] = Math.min(b[2], t); b[3] = Math.max(b[3], t); } A = Math.abs(A) / 2; return { A, u, b, rect: A > .86 * (b[1] - b[0]) * (b[3] - b[2]) }; }
+function turf(c, a, s, path) { const { u, b, rect } = a.g, P = (x, y) => [x * u[0] - y * u[1], x * u[1] + y * u[0]], quad = (x0, x1, y0, y1) => { c.moveTo(...P(x0, y0)); c.lineTo(...P(x1, y0)); c.lineTo(...P(x1, y1)); c.lineTo(...P(x0, y1)); c.closePath(); };
+  c.save(); c.beginPath(); for (const r of a.r) path(r, c, true); c.fillStyle = C.grass; c.fill('evenodd'); if (s > 1) { c.clip('evenodd'); c.beginPath(); for (let x = b[0]; x < b[1]; x += 10) quad(x, x + 5, b[2], b[3]); c.fillStyle = 'rgb(0,0,226)'; c.fill();
+    if (rect) { const m = 2.5; c.beginPath(); quad(b[0] + m, b[1] - m, b[2] + m, b[3] - m); const x = (b[0] + b[1]) / 2; c.moveTo(...P(x, b[2] + m)); c.lineTo(...P(x, b[3] - m)); c.strokeStyle = C.paint; c.lineWidth = Math.max(.14, .8 / s); c.setLineDash([]); c.stroke(); } } c.restore(); }
 function rasterTile(x0, z0, size, px, recs) {
   if (!cv || cv.width !== px) { cv = new OffscreenCanvas(px, px); cx2 = cv.getContext('2d', { willReadFrequently: true, alpha: false }); cva = new OffscreenCanvas(px, px); cxa = cva.getContext('2d', { willReadFrequently: true, alpha: false }); }
   const s = px / size, c = cx2; const pick = (L) => { const o = new Set(); for (let j = Math.floor((z0 - Z0) / 200); j <= Math.min(GNZ - 1, Math.floor((z0 + size - Z0 - .01) / 200)); j++) for (let i = Math.floor((x0 - X0) / 200); i <= Math.min(GNX - 1, Math.floor((x0 + size - X0 - .01) / 200)); i++) if (i >= 0 && j >= 0) for (const f of L[j * GNX + i]) o.add(f); return [...o].sort((a, b) => a.i - b.i); };
@@ -169,7 +176,7 @@ function rasterTile(x0, z0, size, px, recs) {
   const path = (p, c2 = c, close) => { for (let i = 0; i < p.length; i += 2) i ? c2.lineTo(p[i], p[i + 1]) : c2.moveTo(p[0], p[1]); if (close) c2.closePath(); };
   const line = (p, w, col, dash, cap = 'butt', off = 0) => { c.beginPath(); if (off) { for (let i = 0; i < p.length; i += 2) { const a = Math.max(0, i - 2), b = Math.min(p.length - 2, i + 2), dx = p[b] - p[a], dz = p[b + 1] - p[a + 1], l = Math.hypot(dx, dz) || 1; const X = p[i] - dz / l * off, Z = p[i + 1] + dx / l * off; i ? c.lineTo(X, Z) : c.moveTo(X, Z); } } else path(p); c.strokeStyle = col; c.lineWidth = Math.max(w, mw); c.lineCap = cap; c.setLineDash(dash || []); c.stroke(); };
   c.lineJoin = 'round';
-  for (const a of pick(gi.areas)) { c.beginPath(); for (const r of a.r) path(r, c, true); c.fillStyle = AC[a.c]; c.fill('evenodd'); if (a.c === 4 && s > 1) { c.strokeStyle = C.paint; c.lineWidth = .12; c.setLineDash([]); c.stroke(); } }
+  for (const a of pick(gi.areas)) { if (a.c === 4 && !a.g) a.g = field(a.r[0]); if (a.c === 4 && a.g.A > 1800) { turf(c, a, s, path); continue; } c.beginPath(); for (const r of a.r) path(r, c, true); c.fillStyle = AC[a.c]; c.fill('evenodd'); if (a.c === 4 && s > 1) { c.strokeStyle = C.paint; c.lineWidth = .12; c.setLineDash([]); c.stroke(); } }
   const roads = pick(gi.roads).filter((r) => !(r.f & 1)); const fine = s > 1.5;
   for (const r of roads) if (r.c >= 1 && r.c <= 5 || r.c === 7) line(r.p, r.w + (r.c <= 3 ? 5 : r.c === 7 ? .8 : 2.6), C.walk, null, 'round');
   for (const r of roads) if (r.c === 9) line(r.p, r.w, r.f & 4 ? C.dirt : C.walk, null, 'round');

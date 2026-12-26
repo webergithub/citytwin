@@ -22,6 +22,15 @@ def cls(c):
     for k, v in CLS:
         if k in c: return v or None
     return None
+# 店名比分类更可靠: Overture 的分类常常偏 (Boots 记成美容, 水管店记成服装), 名字里有明确行当词的以名字为准
+BYNAME = [(re.compile(p, re.I), v) for p, v in [(r'luggage storage|solicitor|accountan|architect|consult|\bsupplements\b|hospice|plumb|electrical contr|towbar|holding|recruit', None), (r'\bboots\b|pharma|chemist|eczane|optic|vision', 12), (r'butcher|kasap', 7), (r'barber|\bhair|salon|\bnails?\b|\bbrows?\b|lashes|kuaf', 13), (r'florist|flowers?\b|blooms?\b|çiçek', 16),
+    (r'book ?shop|\bbooks\b|kitabevi|\bHMV\b', 11), (r'\bvap(e|ing)\b|cigar', 28), (r'off.?licen[cs]e|\bwines?\b', 27), (r'bathroom|\btiles?\b|hardware|\bDIY\b|flooring|furniture|kitchens', 15), (r'dental|dentist|medical|clinic|credit union|\bbank\b|post office|\ban post\b', 17), (r'patagonia|sports\b|outfitter|clothing|menswear|boutique', 8), (r'bookmaker|casino|ladbrokes|paddy power|boylesports', 18), (r'\bcaf[eé]\b|coffee|kahve', 1), (r'\b(centra|spar|londis|mace|lidl|aldi|tesco|dealz|supervalu)\b', 6)]]
+def cls2(n, c):
+    k = cls(c)
+    if k is None: return None
+    for p, v in BYNAME:
+        if p.search(n): return 3 if k == 3 and v in (15, 27) else v   # 兼卖五金的酒馆还是酒馆
+    return k
 WID = {1: 6, 2: 7, 3: 9, 4: 5.5, 5: 5.5, 6: 9, 7: 5.5, 8: 8, 9: 6, 10: 5, 11: 6.5, 12: 7, 13: 5, 14: 6, 15: 8, 16: 5.5, 17: 6.5, 18: 6.5, 19: 8, 20: 9, 21: 6, 22: 9, 23: 5, 24: 4.5, 25: 5.5, 26: 5, 27: 6, 28: 5}
 CITYWORDS = re.compile(r"\b(dublin|baile atha cliath|istanbul|ireland|türkiye|turkey)\b.*$", re.I)
 def clean(n):
@@ -42,7 +51,7 @@ ML, MB = M['ml'], M['mb']; con = duckdb.connect(); con.execute('install spatial;
 q = con.execute(f"select name, cat, confidence, ST_X(ST_GeomFromWKB(wkb)) lon, ST_Y(ST_GeomFromWKB(wkb)) lat from '{RAW}/places.parquet' where name is not null and confidence > .4").fetchall()
 P = []; seen = {}
 for n, c, cf, lo, la in sorted(q, key=lambda r: -r[2]):
-    k = cls(c); x, z = (lo-M['lon0'])*ML, -(la-M['lat0'])*MB
+    k = cls2(n, c); x, z = (lo-M['lon0'])*ML, -(la-M['lat0'])*MB
     if k is None or not (X0 < x < X1 and Z0 < z < Z1): continue
     s = clean(n)
     if not s: continue

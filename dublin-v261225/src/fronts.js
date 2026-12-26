@@ -11,7 +11,7 @@ function layout(str, fi) { const F = FONT.f[fi], L = []; let w = 0; const s = F.
 /* 门面外观: 由类别 + 种子决定, 基础级与近景级用同一份结果 */
 export function dress(q) {
   const k = look(q.c), r = (i) => rn(q.s + 1, i + q.c * 31), pick = (a, i) => a[Math.floor(r(i) * a.length) % a.length]; const o = { ...q, r };
-  o.S = q.c === 0 ? 5 : pick(k.s, 1); if (q.w < 3.6 && o.S === 0) o.S = 1; o.pal = pick(k.p, 2); o.font = pick(k.f, 3); o.lay = q.c && LAY[q.c] ? pick(LAY[q.c], 4) : 0; o.awn = r(5) < k.a && o.S !== 5; o.trad = o.S < 3 || o.S === 4;
+  o.S = q.c === 0 ? 5 : pick(k.s, 1); if (q.w < 3.6 && o.S === 0) o.S = 1; o.pal = pick(k.p, 2); o.font = pick(k.f, 3); o.lay = q.c === 16 && FLOWER >= 0 && /flor|flower|bloom|çiçek/i.test(q.n || '') ? FLOWER : q.c && LAY[q.c] ? pick(LAY[q.c], 4) : 0; o.awn = r(5) < k.a && o.S !== 5; o.trad = o.S < 3 || o.S === 4;
   o.fh = Math.min(.62, Math.max(.44, q.hs * .17)); o.y2 = q.yg + q.hs - (o.trad ? .14 : .05); o.y1 = o.y2 - o.fh;
   if (q.n) { const T = o.T = layout(q.n, o.font), cap = o.fh * (o.S === 3 ? .5 : .54); o.em = Math.min(cap / T.cap, (q.w - (o.trad ? .75 : .45)) / T.w); o.tw = T.w * o.em / 2; } else o.tw = 0;
   return o;
@@ -32,7 +32,7 @@ export function frontDetail(g, o, Pw, u, n) {
   const plain = (c) => g.set(K.PLAIN, c), top = yg + o.hs, dp = trad ? .13 : .08, e = trad ? .05 : .02;
   // 招牌盒: 正面用招牌材质 (与字同底色)
   plain(cB); slab(g, P, e, w - e, 0, dp - .004, y1, y2); g.set(K.SIGN, cT, 1, 0, 2, o.pal / 4); g.wall(...P(e, dp), ...P(w - e, dp), y1, y2);
-  if (o.n) word(g, o.T, o.em, w / 2, (y1 + y2) / 2, dp + .015, P, cT, o.pal, o.S === 3 && r(21) < .5 ? 1 : 0);
+  if (o.n) word(g, o.T, o.em, w / 2, (y1 + y2) / 2, dp + .034, P, cT, o.pal, o.S === 3 && r(21) < .5 ? 1 : 0);
   if (trad) { plain(cF.map((v) => v * 1.06)); slab(g, P, 0, w, 0, .24, y2, y2 + .07); slab(g, P, 0, w, 0, .17, y2 + .07, y2 + .14, false); slab(g, P, .1, w - .1, 0, .1, y1 - .07, y1);
     plain(cF); for (const s of [0, w - .19]) { slab(g, P, s, s + .19, 0, .085, yg - .5, y1, false); slab(g, P, s, s + .19, 0, .22, y1 - .1, y2, true); slab(g, P, s - .0, s + .19, 0, .12, yg - .5, yg + .24, false); } }
   // 灯

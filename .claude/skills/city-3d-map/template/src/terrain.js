@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { patch, U } from './shared.js';
-import { world, terrainH, shore, baseURL } from './data.js';
+import { world, terrainH, shore, baseURL, tilesIn } from './data.js';
+const around = (x, z, s) => tilesIn(x - 30, z - 30, x + s + 30, z + s + 30); // 环境光遮蔽要用到的周边瓦片
 const COLOR = /* glsl */`
 float sdv = texture(uSdf, (vWP.xz - uBounds.xy) / uSdfR / uSdfS + .5 / uSdfS).r * 255. - 128.; if (sdv < -.4) discard;
 vec2 P2 = vWP.xz; vec4 G = texture(tGnd, (P2 - uOrg.xy) / uOrg.z); float fw = max(length(dFdx(P2)), length(dFdy(P2))); float tx = uOrg.z / uOrg.w; float sh = clamp(.5 - fw / tx * .5, .02, .42); vec3 g = smoothstep(vec3(.5 - (.5 - sh)), vec3(.5 + (.5 - sh)), G.rgb); if (tx > 1.5) g = G.rgb;
@@ -15,7 +16,7 @@ if (wS > .004) { c += wS * vec3(.155, .147, .138) * LY(2, 2.4) * (.75 + .5 * n2)
 if (wW > .004) { c += wW * vec3(.30, .28, .25) * mix(LY(9, 2.6), LY(1, 2.6), step(.5, fract(floor(n1 * 6.) * .5))) * (.75 + .45 * n2); tn += wW * LN2(9, 2.6); gR += wW * .85; }
 if (wG > .004) { vec3 a = mix(vec3(.052, .085, .022), vec3(.12, .118, .045), smoothstep(.35, .75, n1)) * mix(LY(3, 2.2), LY(3, 7.3), .4); a *= .75 + .5 * n2; a = mix(a, sat * .55, .18); c += wG * a; tn += wG * LN2(3, 2.2); gR += wG * .97; }
 if (wD > .004) { c += wD * vec3(.25, .21, .155) * LY(4, 3.7) * (.75 + .5 * n2); tn += wD * LN2(4, 3.7); gR += wD * .96; }
-if (wC > .004) { c += wC * mix(vec3(.035, .10, .06), vec3(.20, .06, .04), step(.5, h21(floor(P2 / 60.)))) * (.85 + .3 * n2) * LY(0, 2.); tn += wC * vec3(0, 0, 1); gR += wC * .9; }
+if (wC > .004) { c += wC * vec3(.035, .10, .06) * (.85 + .3 * n2) * LY(0, 2.); tn += wC * vec3(0, 0, 1); gR += wC * .9; }
 c = mix(c, c * sat / max(satL, .04) * (.75 + satL), (wY + wW * .5) * .45); float pond = smoothstep(.3, .05, G.a) * smoothstep(.5, .85, wD); c *= mix(mix(.34, 1., pow(G.a, .8)), 1., pond); tn = normalize(mix(vec3(0., 0., 1.), tn + vec3(0., 0., 1e-3), det));
 c = mix(c, c * mix(vec3(1.), sat / max(satL, .04), .5) * (.7 + satL * .8), smoothstep(300., 1500., length(vWP - cameraPosition)) * .75);
 if (uWet > 0.) { float pu = smoothstep(.52, .62, fbm(P2 * .35 + 3.)) * uWet * (1. - wG); c *= mix(1., .55, uWet * .8); gR = mix(gR, mix(.35, .04, pu), uWet); tn = normalize(mix(tn, vec3(0., 0., 1.), pu)); }
@@ -29,9 +30,11 @@ export class Terrain {
     this.sat = new THREE.TextureLoader().load(baseURL + 'data/sat.webp'); this.sat.colorSpace = THREE.SRGBColorSpace; this.sat.anisotropy = 4; this.sat.flipY = false;
     const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true; this.gTex = { value: blank }; this.gOrg = { value: new THREE.Vector4(w.X0, w.Z0, Math.max(w.X1 - w.X0, w.Z1 - w.Z0), q.globalPx) }; this.gMat = this.mat(this.gTex, this.gOrg);
     this.tiles = []; const m = w.meta, N = 40; const idx = []; for (let qz = 0; qz < 2; qz++) for (let qx = 0; qx < 2; qx++) for (let j = qz * 20; j < qz * 20 + 20; j++) for (let i = qx * 20; i < qx * 20 + 20; i++) { const a = j * (N + 1) + i; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); } const index = new THREE.BufferAttribute(new Uint16Array(idx), 1);
+    // 远处瓦片: 内部每 4 格合一, 边缘保留原分段 (与邻居严丝合缝), 三角形数降到约八分之一
+    const lod = [], V = (i, j) => j * (N + 1) + i; for (let j = 0; j < N; j += 4) for (let i = 0; i < N; i += 4) { const R = []; const side = (x, y, dx, dy, edge) => { for (let k = 0; k < 4; k += edge ? 1 : 4) R.push(V(x + dx * k, y + dy * k)); }; side(i, j, 0, 1, i === 0); side(i, j + 4, 1, 0, j + 4 === N); side(i + 4, j + 4, 0, -1, i + 4 === N); side(i + 4, j, -1, 0, j === 0); if (R.length === 4) lod.push(R[0], R[1], R[3], R[3], R[1], R[2]); else { const c = V(i + 2, j + 2); R.forEach((v, k) => lod.push(c, v, R[(k + 1) % R.length])); } } this.idx = index; this.lod = new THREE.BufferAttribute(new Uint16Array(lod), 1);
     for (let tz = 0; tz < m.ntz; tz++) for (let tx = 0; tx < m.ntx; tx++) {
       const x0 = w.X0 + tx * 400, z0 = w.Z0 + tz * 400; let land = false; const pos = new Float32Array(1681 * 3), nor = new Int8Array(1681 * 4); let k = 0; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++, k++) { const x = x0 + i * 10, z = z0 + j * 10, h = w.terrain[(tz * 40 + j) * w.tw + tx * 40 + i] / 20; pos[k * 3] = i * 10; pos[k * 3 + 1] = h; pos[k * 3 + 2] = j * 10; const hx = terrainH(x + 10, z) - terrainH(x - 10, z), hz = terrainH(x, z + 10) - terrainH(x, z - 10), l = Math.hypot(hx, 20, hz); nor[k * 4] = -hx / l * 127; nor[k * 4 + 1] = 20 / l * 127; nor[k * 4 + 2] = -hz / l * 127; if (!land && shore(x, z) > -12) land = true; }
-      if (!land) { this.tiles.push(null); continue; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(index); g.computeBoundingSphere();
+      if (!land) { this.tiles.push(null); continue; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(this.lod); g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, this.gMat); mesh.position.set(x0, 0, z0); mesh.receiveShadow = true; mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false; this.group.add(mesh); this.tiles.push({ mesh, x0, z0, mid: null, near: [null, null, null, null], mats: null, mode: 0 });
     }
     this.outer();
@@ -42,11 +45,12 @@ export class Terrain {
   tex(r) { const t = new THREE.DataTexture(r.data, r.px, r.px, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = this.q.aniso; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t; }
   update(cam) {
     const q = this.q; for (const t of this.tiles) { if (!t) continue; const d = Math.max(Math.abs(t.x0 + 200 - cam.x), Math.abs(t.z0 + 200 - cam.z)) - 200, hgt = Math.max(0, cam.y - terrainH(cam.x, cam.z) - 60);
-      const wantMid = d + hgt < q.midDist; if (wantMid && !t.mid) { t.mid = { s: 1, tex: { value: this.gTex.value }, org: { value: this.gOrg.value.clone() } }; t.mid.mat = this.mat(t.mid.tex, t.mid.org); const M = t.mid; this.pool.run({ t: 'gnd', x: t.x0, z: t.z0, size: 400, px: q.midPx }, d + 40).then((r) => { M.tex.value = this.tex(r); M.org.value.set(t.x0, t.z0, 400, q.midPx); M.s = 2; }); }
+      const wantMid = d + hgt < q.midDist; if (wantMid && !t.mid) { t.mid = { s: 1, tex: { value: this.gTex.value }, org: { value: this.gOrg.value.clone() } }; t.mid.mat = this.mat(t.mid.tex, t.mid.org); const M = t.mid; this.pool.run({ t: 'gnd', x: t.x0, z: t.z0, size: 400, px: q.midPx, tiles: around(t.x0, t.z0, 400) }, d + 40).then((r) => { M.tex.value = this.tex(r); M.org.value.set(t.x0, t.z0, 400, q.midPx); M.s = 2; }); }
       if (t.mid && t.mid.s === 2 && d + hgt > q.midDist + 400) { t.mid.tex.value.dispose(); t.mid.mat.dispose(); t.mid = null; t.dirty = true; }
-      let any = false; if (d + hgt < q.nearDist + 200) for (let k = 0; k < 4; k++) { const x = t.x0 + (k & 1) * 200, z = t.z0 + (k >> 1) * 200, dd = Math.max(Math.abs(x + 100 - cam.x), Math.abs(z + 100 - cam.z)) - 100 + hgt; let n = t.near[k]; if (dd < q.nearDist && !n) { n = t.near[k] = { s: 1, tex: { value: null }, org: { value: new THREE.Vector4(x, z, 200, q.nearPx) } }; this.pool.run({ t: 'gnd', x, z, size: 200, px: q.nearPx }, dd).then((r) => { n.tex.value = this.tex(r); n.mat = this.mat(n.tex, n.org); n.s = 2; t.dirty = true; }); } else if (n && n.s === 2 && dd > q.nearDist + 120) { n.tex.value.dispose(); n.mat.dispose(); t.near[k] = null; t.dirty = true; } }
+      let any = false; if (d + hgt < q.nearDist + 200) for (let k = 0; k < 4; k++) { const x = t.x0 + (k & 1) * 200, z = t.z0 + (k >> 1) * 200, dd = Math.max(Math.abs(x + 100 - cam.x), Math.abs(z + 100 - cam.z)) - 100 + hgt; let n = t.near[k]; if (dd < q.nearDist && !n) { n = t.near[k] = { s: 1, tex: { value: null }, org: { value: new THREE.Vector4(x, z, 200, q.nearPx) } }; this.pool.run({ t: 'gnd', x, z, size: 200, px: q.nearPx, tiles: around(x, z, 200) }, dd).then((r) => { n.tex.value = this.tex(r); n.mat = this.mat(n.tex, n.org); n.s = 2; t.dirty = true; }); } else if (n && n.s === 2 && dd > q.nearDist + 120) { n.tex.value.dispose(); n.mat.dispose(); t.near[k] = null; t.dirty = true; } }
       else for (let k = 0; k < 4; k++) { const n = t.near[k]; if (n && n.s === 2) { n.tex.value.dispose(); n.mat.dispose(); t.near[k] = null; } }
       for (const n of t.near) if (n && n.s === 2) any = true; const base = t.mid && t.mid.s === 2 ? t.mid.mat : this.gMat; const g = t.mesh.geometry;
+      const ix = d + hgt * .5 > 900 && !any ? this.lod : this.idx; if (g.index !== ix) g.setIndex(ix);
       if (any) { if (!g.groups.length) for (let k = 0; k < 4; k++) g.addGroup(k * 2400, 2400, k); t.mesh.material = t.near.map((n) => n && n.s === 2 ? n.mat : base); } else { if (g.groups.length) g.clearGroups(); t.mesh.material = base; } }
   }
   /* 石砌驳岸; wall(x,z) 为真处加约 1 m 高的石护墙 (桥头 gap(x,z) 处留口) */

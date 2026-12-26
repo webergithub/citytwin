@@ -33,6 +33,8 @@
 9. **凹形大轮廓**拆成主体 + 附屋（`carve`），坡屋顶才合理。
 10. **树**：按 NDVI × 地类概率种，避开路、建筑、水。湿润地区草地 NDVI 也很高，只看 NDVI 会种出几十万棵。
 
+世界可以是长方形，也可以很大：都柏林扩到 12.4×18.8 km。建筑按 `sector`（默认 8×8 瓦片）分文件，靠近才下载，首屏不会变慢。
+
 ## 文件
 
 `buildings.bin.gz`（每瓦片一段，21 字节头 + 环 + 边标志，末字节是墙材质 0 抹灰 1 砖 2 石 3 玻璃）、`ground.json.gz`（路、轨、岸线、绿地、ponds、名称）、`terrain.bin.gz`、`sdf.bin.gz`、`trees.bin.gz`、`places.bin.gz`、`props.json.gz`、`outer.*`（世界外 18 km 的低模与卫星图）、`sat.webp`、`meta.json`。

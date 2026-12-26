@@ -1,0 +1,7 @@
+/* 渲染自制橱窗: node tools/stage.mjs 站点根地址 模型目录 输出目录 [场景名 ...]  (先 npx vite --port N; 模型目录 = Poly Haven 1k glTF, 每个一个子目录) */
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
+const { chromium } = createRequire(import.meta.url)('playwright'); const [base, models, out, ...only] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1024, height: 768 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => m.type() === 'error' && console.log('con', m.text().slice(0, 200)));
+await p.route('**/stage-models/**', (r) => { const f = path.join(models, decodeURIComponent(new URL(r.request().url()).pathname.split('/stage-models/')[1])); fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404 }); });
+await p.goto(base + '/tools/stage/stage.html'); await p.waitForFunction('window.ready', null, { timeout: 60000 });
+for (const k of only.length ? only : await p.evaluate('SCENES')) { const t = Date.now(), [n, s] = k.split(':'); try { const d = await p.evaluate(([n, s]) => shoot(n, s), [n, +(s || 1234)]); fs.writeFileSync(`${out}/${n}.jpg`, Buffer.from(d.split(',')[1], 'base64')); console.log(n, ((Date.now() - t) / 1000).toFixed(1) + 's'); } catch (e) { console.log(n, 'ERR', e.message.slice(0, 300)); } } await b.close();

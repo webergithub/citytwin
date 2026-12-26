@@ -2,7 +2,7 @@ import { world, shore } from './data.js';
 import { roadsNear, blocked } from './street.js';
 import { groundH } from './bridges.js';
 /* 路网图: 以折线顶点为节点, 供车辆 / 行人 / 躲藏者寻路 */
-const V = new Map(); const vk = (x, z) => Math.round(x * 10) * 131072 + Math.round(z * 10);
+const V = new Map(); const vk = (x, z) => Math.round(x * 10) * 262144 + Math.round(z * 10);
 export function buildNav() { for (const r of world.roads) for (let i = 0; i < r.p.length; i += 2) { const k = vk(r.p[i], r.p[i + 1]); (V.get(k) || V.set(k, []).get(k)).push([r, i]); } }
 const OK = { car: (r) => r.c >= 0 && r.c <= 5, bus: (r) => r.c >= 1 && r.c <= 3, foot: (r) => r.c >= 3 && r.c <= 10 && !(r.f & 1 && r.c < 4), any: (r) => r.c >= 2 };
 export const adj = (x, z) => V.get(vk(x, z)) || [];

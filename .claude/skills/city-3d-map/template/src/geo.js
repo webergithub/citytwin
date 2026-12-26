@@ -1,7 +1,7 @@
 /* 几何写入器: 所有建筑/清真寺/地标共用同一种紧凑顶点格式, 同一个材质, 一块瓦片一次 draw call
  * position Int16×3 (2cm) | normal Int8×4 | aUV Int16×2 (2cm) | aP U8×4 kind,floors,seed,flags | aC U8×4 rgb,wallLen(0.25m)
  */
-export const K = { WALL: 0, TILE: 1, FLAT: 2, STONE: 3, LEAD: 4, PLAIN: 5, GLASS: 6, METAL: 7, ASHLAR: 8, GOLD: 9, AWNING: 10, BYZ: 11, CLOTH: 12, ROAD: 13, BRICK: 14 };
+export const K = { WALL: 0, TILE: 1, FLAT: 2, STONE: 3, LEAD: 4, PLAIN: 5, GLASS: 6, METAL: 7, ASHLAR: 8, GOLD: 9, AWNING: 10, BYZ: 11, CLOTH: 12, ROAD: 13, BRICK: 14, SIGN: 15, SHOP: 16, GOODS: 17 };
 export class Geo {
   constructor(cap = 20000, q = 50) { this.Q = q; this.or = 0; this.n = 0; this.ni = 0; this.cap = cap; this.alloc(cap); this.idx = new Uint32Array(cap * 2); this.k = 0; this.fl = 1; this.seed = 0; this.flags = 0; this.col = [200, 200, 200]; this.len = 0; this.vs = 1; }
   alloc(c) {

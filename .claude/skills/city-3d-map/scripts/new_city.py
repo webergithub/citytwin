@@ -23,4 +23,5 @@ for r, _, fs in os.walk(D):
         if n != s: open(p, 'w', encoding='utf8').write(n)
 c = {'id': o.id, 'name': [o.zh, o.en], 'lon0': o.lon, 'lat0': o.lat, 'bounds': o.bounds, 'tile': 400, 'outerKm': 18, 'quay': o.quay, 'tidalMax': o.tidal_max, 'release': o.release, 'tz': o.tz, 'solarNoon': noon, 'drive': o.drive, 'cloud': .4, 'scene': None}
 json.dump(c, open(os.path.join(D, 'city.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=2)
+import subprocess; subprocess.run([sys.executable, os.path.join(D, 'tools', 'credits.py'), o.zh, o.en], check=True)   # public/credits.html: 图片/字体/数据署名
 print(f'已建 {D}\n子路径 /{slug}/  正午 {noon}  世界 {o.bounds[2]-o.bounds[0]}×{o.bounds[3]-o.bounds[1]} m\n下一步: 改 tools/style.py, 然后 python3 tools/fetch.py 原始数据目录')

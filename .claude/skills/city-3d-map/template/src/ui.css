@@ -25,3 +25,5 @@ h1, h2, p { margin: 0; } button, input { font: inherit; color: inherit; } button
 @media (pointer: coarse) and (max-width: 720px) { #clues { top: 78px; left: 10px; max-height: 26vh; width: 200px; } #toasts { left: 41%; } }
 @media (pointer: coarse) and (max-height: 500px) { #menu { padding-top: 16px; padding-bottom: 0; gap: 10px; } #menu .ttl { font-size: 30px; } #menu header p, #modeP, #distP { min-height: 0; } #tb { right: 146px; bottom: 16px; grid-template-columns: repeat(3, 56px); } #clues { max-height: 46vh; } #toasts { bottom: 40%; } #prompt { bottom: 34%; } }
 #menu > * { flex: none; }
+
+#menu small a { color: inherit; }

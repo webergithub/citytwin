@@ -5,7 +5,7 @@ from city import P
 import numpy as np
 from shapely.geometry import Polygon
 # 高程抽查点 (名称, 经度, 纬度)
-CHECK = [('GPO', -6.2609, 53.3494), ('Trinity', -6.2573, 53.3440), ('Christ Church', -6.2711, 53.3435), ('Wellington', -6.3030, 53.3486), ('Croke', -6.2513, 53.3607), ('Guinness', -6.2867, 53.3419), ('Poolbeg', -6.1885, 53.3404)]
+CHECK = [('GPO', -6.2609, 53.3494), ('Trinity', -6.2573, 53.3440), ('Christ Church', -6.2711, 53.3435), ('Wellington', -6.3030, 53.3486), ('Croke', -6.2513, 53.3607), ('Guinness', -6.2867, 53.3419), ('Poolbeg', -6.1885, 53.3404), ('UCD', -6.2232, 53.3066), ('Sandyford', -6.2170, 53.2775), ('Stepaside', -6.2135, 53.2530), ('Foxrock', -6.1744, 53.2667), ('Three Rock', -6.2386, 53.2450)]
 # 层数推算 (没有高度也没有层数的建筑)
 FLOOR_CLIP = (1.6, 6.5); FLOOR_NOISE = .35; FLOOR_H = lambda fl: 3.0 if fl <= 2 else 3.35
 # 手工建模、需从数据里剔除的建筑: (名称, 经度, 纬度, 半径 m, 高于多少米才剔除)
@@ -19,6 +19,7 @@ STOCK = [[176, 158, 130], [168, 150, 122], [186, 166, 134], [160, 146, 126]]    
 RENDER = [[226, 222, 210], [234, 230, 220], [214, 206, 188], [222, 212, 186], [204, 200, 192], [230, 218, 190], [196, 192, 184], [216, 200, 176], [236, 232, 226], [206, 212, 210], [222, 206, 190]]   # 砂浆/卵石粉刷
 SHOP = [[96, 108, 102], [126, 72, 68], [84, 94, 112], [214, 202, 168], [146, 88, 74], [196, 184, 160], [98, 96, 92], [204, 170, 112], [130, 144, 138], [214, 206, 192]]
 MODERN = [[188, 194, 198], [170, 176, 180], [206, 204, 198], [150, 156, 160], [214, 206, 190], [176, 150, 128]]
+CONCRETE = [[186, 182, 172], [172, 168, 160], [198, 194, 186], [160, 156, 150], [208, 204, 196]]   # UCD 六七十年代的混凝土楼
 GRANITE = [[176, 172, 162], [184, 178, 166], [166, 164, 158], [190, 184, 170]]
 SLATE = [[84, 88, 96], [92, 94, 100], [76, 82, 90], [98, 96, 98], [88, 84, 86]]
 TILE = [[112, 92, 82], [98, 86, 80], [124, 98, 84], [90, 86, 84], [134, 100, 84], [104, 100, 98]]       # 郊区混凝土瓦
@@ -50,7 +51,12 @@ def roof(c, a, fl, solid, red, rs):   # -> 0 平 1 四坡 2 双坡
 def look(p, c, a, fl, roof_, sat, rs):   # -> 墙色, 屋顶色, 墙材质
     core, dock = CORE.contains(p), DOCK.contains(p)
     m = 0; r = rs.rand()
-    if c in ('church', 'chapel', 'train_station', 'library', 'civic', 'public', 'cathedral', 'government'): wc, m = pick(GRANITE, rs), 2
+    if not core and not dock and (c in ('university', 'college', 'library', 'office', 'commercial', 'hotel', 'hospital', 'retail', 'supermarket') and a > 300 or c in (None, '', 'apartments', 'dormitory') and a > 700):   # 环线外的现代楼群: UCD 混凝土与玻璃教学楼, Sandyford 商务区, 购物中心
+        gl = {'office': .62, 'commercial': .45, 'university': .34, 'library': .2, 'hotel': .35, 'apartments': .12, 'dormitory': .06}.get(c, .2)*(1 if fl > 2 else .5); br = .30 if c in ('apartments', 'dormitory') else .16
+        if r < gl: wc, m = pick(MODERN, rs), 3
+        elif r < gl+br: wc, m = pick(BRICK, rs), 1
+        else: wc = pick(CONCRETE if c in ('university', 'college', 'library') else MODERN+RENDER[:4], rs)
+    elif c in ('church', 'chapel', 'train_station', 'library', 'civic', 'public', 'cathedral', 'government'): wc, m = pick(GRANITE, rs), 2
     elif c in ('industrial', 'warehouse', 'hangar', 'storage_tank'): wc = pick(MODERN, rs) if r < .75 else pick(BRICK, rs); m = 0 if r < .75 else 1
     elif c in ('office', 'commercial', 'hotel', 'hospital') and a > 420 and fl > 3: wc = pick(MODERN, rs); m = 3 if r < (.72 if dock else .4) else 1 if r < .7 else 0
     elif c in ('house', 'semidetached_house', 'detached', 'terrace', 'bungalow', 'residential') and not core:
@@ -74,7 +80,7 @@ PART_WALL, PART_ROOF = [180, 175, 164], [92, 98, 106]
 def tree(lu, u): return 1 if (lu == 3 and u < .22) or u < .015 else 2 if u > (.90 if lu == 2 else .965) else 0   # 0 阔叶 1 柏/紫杉 2 松
 def tree_p(lu, v):   # 按地类与 NDVI 给出每 5.5m 格点长树的概率; 爱尔兰草地 NDVI 也很高, 不能只看 NDVI
     if lu in (4, 5, 6, 8, 9): return .03 if v > .45 else 0
-    if lu == 2: return float(np.clip((v-.3)*1.6, 0, .75))          # 林地
+    if lu == 2: return float(np.clip((v-.3)*1.1, 0, .42))          # 林地 (每 30 m² 一个候选点, .42 已能连成树冠)
     if lu == 3: return float(np.clip((v-.42)*.5, 0, .16))          # 墓园
-    if lu == 1: return float(np.clip((v-.62)*.7, 0, .10))          # 公园草坪
-    return float(np.clip((v-.36)*.8, 0, .22))                       # 庭院花园
+    if lu == 1: return float(np.clip((v-.66)*.4, 0, .045))          # 公园草坪
+    return float(np.clip((v-.42)*.42, 0, .11))                       # 庭院花园

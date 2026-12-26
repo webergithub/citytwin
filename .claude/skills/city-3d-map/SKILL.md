@@ -13,7 +13,7 @@ description: 用开放数据生成任意真实城市的 1:1 拟真 3D 网页地�
 
 - `template/`：通用引擎 + 工具 + 测试。城市专属的只有 `city.json`、`tools/style.py`、`src/city/`
 - `scripts/`：`new_city.py` 建城、`probe.py` 查坐标、`daemon.mjs` + `shots.py` 截图检查
-- `examples/dublin/`：填满的城市专属文件，写新城市时对照着抄结构
+- `examples/dublin/`：填满的城市专属文件，写新城市时对照着抄结构；`examples/istanbul/shops.js` 是另一种店面风格
 - `references/`：按需读，见下
 
 | 什么时候 | 读 |
@@ -21,6 +21,7 @@ description: 用开放数据生成任意真实城市的 1:1 拟真 3D 网页地�
 | 抓数据、烘焙、改规则、数据出怪事 | `references/data.md` |
 | 写地标、桥、车辆模型，改着色器 | `references/engine.md` |
 | 画面能出来了，要变真实 | `references/realism.md`（细节优化清单，最值钱的一份） |
+| 店名、橱窗、招牌、换本城门面风格 | `references/shops.md` |
 | 截图检查、测试、性能 | `references/qa.md` |
 | 打包、同步、交接部署 | `references/ship.md` |
 
@@ -52,6 +53,7 @@ cd 目标目录
 for s in buildings parts segments water landuse land infra places; do $W/venv/bin/python tools/fetch.py $W/raw $s & done; wait   # 约 1 分钟
 $W/venv/bin/python tools/fetch.py $W/raw dem outer sat
 $W/venv/bin/python tools/bake.py $W/raw public/data          # 2.4 km 见方约 12 秒, 9.6×8.4 km 约 2 分钟
+$W/venv/bin/python tools/bake_shops.py $W/raw public/data    # 真实店铺贴到临街墙面, 每次重烘建筑后都要跑
 npm ci && (npx vite --port 8060 --strictPort &) ; (node <skill>/scripts/daemon.mjs &)
 python3 <skill>/scripts/shots.py . $W/a.png "13|0,900,400,0,0,0" "13|某条主街|0.5|60"
 ```
@@ -63,6 +65,8 @@ python3 <skill>/scripts/shots.py . $W/a.png "13|0,900,400,0,0,0" "13|某条主�
 ### 3. 本城口味：`tools/style.py`
 
 先弄清楚这座城的普通房子长什么样（几层、什么墙、什么屋顶、什么颜色、门窗有什么特征），再改：老城范围 `CORE`、新区 `DOCK`、各种色板、`floors()`、`roof()`、`look()`、树的密度。普通房子占画面的九成，**先把它们做对，再做地标**。本城特有的立面（都柏林是乔治亚式彩色大门 + 扇形窗 + 铁栏）加进 `src/buildings.js` 着色器和 `src/worker.js` 的 `details()`。
+
+店面口味在 `src/city/shops.js`（配色、字体、雨棚、灯箱还是木门头），按 `references/shops.md` 改。
 
 ### 4. 地标、桥、车船：`src/city/`
 

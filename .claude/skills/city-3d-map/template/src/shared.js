@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { baseURL } from './data.js';
 /* 全局 uniform 与大气雾 (对所有内置材质生效) */
-export const U = { uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uLayers: { value: null }, uLayersN: { value: null }, uMean: { value: [] }, uSdf: { value: null }, uBounds: { value: new THREE.Vector4() } };
+export const U = { uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uLayers: { value: null }, uLayersN: { value: null }, uMean: { value: [] }, uShop: { value: null }, uGlyph: { value: null }, uSdf: { value: null }, uBounds: { value: new THREE.Vector4() } };
 THREE.ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG\nvarying vec3 vFogV;\n#endif`;
 THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG\nvFogV = mvPosition.xyz;\n#endif`;
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\nuniform vec3 fogColor; varying vec3 vFogV; uniform float fogDensity;\n#endif`;
@@ -24,7 +24,16 @@ async function atlas(url, srgb) {
   const mean = []; if (srgb) for (let l = 0; l < LN; l++) { const m = [0, 0, 0]; let n = 0; for (let i = l * S * S * 4; i < (l + 1) * S * S * 4; i += 52) { for (let k = 0; k < 3; k++) m[k] += Math.pow(d[i + k] / 255, 2.2); n++; } mean.push(new THREE.Vector3(m[0] / n, m[1] / n, m[2] / n)); }
   const t = new THREE.DataArrayTexture(new Uint8Array(d.buffer), S, S, LN); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return [t, mean];
 }
-export async function loadTextures() { const [a, b] = await Promise.all([atlas(baseURL + 'tex/diff.webp', true), atlas(baseURL + 'tex/nor.webp', false)]); U.uLayers.value = a[0]; U.uMean.value = a[1]; U.uLayersN.value = b[0]; }
+/* 橱窗照片 (数组纹理, 每层 4:3) 与店招字形 (单通道 SDF) */
+async function shopTex(low) {
+  const im = await createImageBitmap(await (await fetch(baseURL + 'tex/shops.webp')).blob(), { colorSpaceConversion: 'none' }), n = Math.round(im.height / im.width / .75), w = low ? 256 : 512, h = w * .75; const c = new OffscreenCanvas(w, h * n), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h * n);
+  const t = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, w, h * n).data.buffer), w, h, n); t.format = THREE.RGBAFormat; t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; U.uShop.value = t;
+}
+async function glyphTex() {
+  const im = await createImageBitmap(await (await fetch(baseURL + 'tex/font.webp')).blob(), { colorSpaceConversion: 'none' }), S = im.width, c = new OffscreenCanvas(S, S), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, S, S).data, a = new Uint8Array(S * S); for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
+  const t = new THREE.DataTexture(a, S, S, THREE.RedFormat); t.unpackAlignment = 1; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.uGlyph.value = t;
+}
+export async function loadTextures(low) { const [a, b] = await Promise.all([atlas(baseURL + 'tex/diff.webp', true), atlas(baseURL + 'tex/nor.webp', false), shopTex(low), glyphTex()]); U.uLayers.value = a[0]; U.uMean.value = a[1]; U.uLayersN.value = b[0]; }
 export const GLSL = /* glsl */`
 precision highp sampler2DArray;
 uniform float uTime, uNight, uWet; uniform sampler2DArray uLayers, uLayersN; uniform vec3 uMean[${LN}];

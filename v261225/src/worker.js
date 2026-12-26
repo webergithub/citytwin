@@ -16,6 +16,7 @@ onmessage = (e) => {
     if (m.ground) initGround(m.ground); return; }
   let r, tr;
   if (m.t === 'bld') { setRoads(m.rd); const g = buildTile(m.i, m.detail, m.shops); r = g; tr = g.idx.length ? transfer(g) : []; }
+  if (m.t === 'air') { setRoads(null); r = airTile(m.i, (f) => buildTile(m.i, f, null)); tr = r ? [r.d.buffer] : []; }
   if (m.t === 'gnd') { r = rasterTile(m.x, m.z, m.size, m.px); tr = [r.data.buffer]; }
   if (m.t === 'bridge') { const g = new Geo(); g.set(K.PLAIN, [200, 200, 200]); if (m.o.kind === 'susp') suspension(g, m.o.A, m.o.B, m.o); else cableStayed(g, m.o.A, m.o.B, m.o); r = g.out(); tr = transfer(r); }
   postMessage({ id: m.id, r }, tr);
@@ -96,7 +97,7 @@ function buildTile(ti, detail, shops) {
     g.or = 128; for (const m of mByTile.get(ti) || []) mosque(g, m, ox, oz, hAt);
     for (const c of cByTile.get(ti) || []) { const x = c.x - ox, z = c.z - oz, y = c.k === 'maiden' ? 0 : hAt(c.x, c.z); if (c.k === 'galata') galata(g, x, z, y); else if (c.k === 'maiden') maiden(g, x, z); else if (c.k === 'obelisk') obelisk(g, x, z, y); else if (c.k === 'tower') tower(g, x, z, y, c.o); }
   }
-  const split = g.ni; for (const f of late) f(); const o = g.out(); o.split = split;
+  const split = g.ni; for (const f of late) f(); const o = g.out(); o.split = split; if (g.rf) { for (let i = 0; i < g.rf.length; i += 8) { g.rf[i] += ox; g.rf[i + 1] += oz; } o.rf = new Float32Array(g.rf); }
   /* 挡人的线段: 地标取本体 (矮于 .85 m 的台阶不算), 近景取石阶/铁栏/货架与凸窗门廊 */
   if (detail) { const q = [], b = new Geo(4000); b.or = 0; for (const f of g.bay || []) f(b); solids(g, hAt, ox, oz, [[0, g.ni]], q); if (b.ni) solids(b, hAt, ox, oz, [[0, b.ni]], q); o.sol = new Float32Array(q); o.pf = new Float32Array(g.pf || []); } else if (split > m0) { const q = solids(g, hAt, ox, oz, [[m0, split]]), k = []; for (let i = 0; i < q.length; i += 6) if (q[i + 5] - Math.min(hAt(q[i], q[i + 1]), hAt(q[i + 2], q[i + 3])) > .85) k.push(q[i], q[i + 1], q[i + 2], q[i + 3], q[i + 4], q[i + 5]); o.sol = new Float32Array(k); } if (g.sp.length) o.spill = new Float32Array(g.sp); return o;
 }
@@ -113,6 +114,8 @@ function shapedRoof(g, b, y) {
   for (let k = 0; k <= N; k++) { const [r, h] = prof[k], t = k / N * Math.PI / 2; const s = g.n; for (let i = 0; i <= n; i++) { const p = R[i % n], dx = p[0] - cx, dz = p[1] - cz, l = Math.hypot(dx, dz) || 1; g.v(cx + dx * Math.max(r, .003), y + rh * h, cz + dz * Math.max(r, .003), dx / l * Math.cos(t), Math.sin(t), dz / l * Math.cos(t), i / n * ar * 6.28, h * rh * 1.3); } if (prev !== null) for (let i = 0; i < n; i++) { g.t(prev + i, s + i + 1, s + i); g.t(prev + i, prev + i + 1, s + i + 1); } prev = s; }
 }
 /* 影响轮廓的体块: 凸窗(cumba)、屋顶楼梯间 */
+/* 屋顶上的实体 (机房、设备): 记给碰撞用 [x,z,ux,uz,hw,hd,y0,y1]* */
+const onRoof = (g, x, z, hw, hd, y0, y1, a) => (g.rf ||= []).push(x, z, a[0], a[1], hw, hd, y0, y1);
 function massing(g, b, rnd, y0, top, kind) {
   const R = b.rings[0], n = R.length; const fh = b.h / b.fl;
   if (b.fl >= 3 && b.fl <= 9 && b.cls !== 7 && b.cls !== 6 && rnd(20) < .62) for (let i = 0; i < n; i++) {
@@ -123,7 +126,7 @@ function massing(g, b, rnd, y0, top, kind) {
       g.set(kind, b.wc, b.fl, b.seed, 64, w); g.wall(...p1, ...p2, yb, yt, 0, y0); g.flags = 65; g.len = dep; g.wall(...p0, ...p1, yb, yt, 0, y0); g.wall(...p2, ...p3, yb, yt, 0, y0);
       g.set(K.PLAIN, b.wc); g.poly([[p0[0], yb, p0[1]], [p1[0], yb, p1[1]], [p2[0], yb, p2[1]], [p3[0], yb, p3[1]]]); g.poly([[p3[0], yt, p3[1]], [p2[0], yt, p2[1]], [p1[0], yt, p1[1]], [p0[0], yt, p0[1]]]); }
   }
-  if (!(b.roof === 1 || b.roof === 2) && b.fl > 3 && rnd(30) < .6) { const [cx, cz, a] = mid(R); g.set(K.PLAIN, b.wc, 1, b.seed); g.box(cx, cz, 1.5, 2, top - .2, top + 2.4, a, true, K.FLAT); }
+  if (!(b.roof === 1 || b.roof === 2) && b.fl > 3 && rnd(30) < .6) { const [cx, cz, a] = mid(R); g.set(K.PLAIN, b.wc, 1, b.seed); g.box(cx, cz, 1.5, 2, top - .2, top + 2.4, a, true, K.FLAT); onRoof(g, cx, cz, 1.5, 2, top - .2, top + 2.4, a); }
 }
 const mid = (R) => { let x = 0, z = 0; for (const p of R) { x += p[0]; z += p[1]; } let bl = 0, a = [1, 0]; for (let i = 0; i < R.length; i++) { const p = R[i], q = R[(i + 1) % R.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > bl) { bl = l; a = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; } } return [x / R.length, z / R.length, a]; };
 const inside = (R, x, z) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
@@ -147,13 +150,22 @@ function details(g, b, rnd, y0, top, tiled, ox, oz) {
   // 屋顶
   const put = (k, rad) => { for (let t = 0; t < 6; t++) { const p = R[Math.floor(rnd(k + t) * n)], s = .25 + rnd(k + 9 + t) * .45, x = cx + (p[0] - cx) * s, z = cz + (p[1] - cz) * s; if (inside(R, x, z)) return [x, z]; } return [cx, cz]; };
   if (!tiled) {
-    if (b.fl > 1 && b.cls < 6 && rnd(60) < .5) { const p = put(61), a = [.8, .6], y = top; g.set(K.METAL, [228, 230, 232]); g.box(p[0], p[1], .9, .38, y + 1.2, y + 1.95, a); g.set(K.GLASS, [22, 34, 66], 1, 250); const w = 1, o = (s, d) => [p[0] + a[0] * s - a[1] * d, p[1] + a[1] * s + a[0] * d]; const q = [o(-w, .4), o(w, .4), o(w, 2), o(-w, 2)]; g.poly([[q[3][0], y + .15, q[3][1]], [q[2][0], y + .15, q[2][1]], [q[1][0], y + 1.3, q[1][1]], [q[0][0], y + 1.3, q[0][1]]]); g.poly([[q[0][0], y + 1.28, q[0][1]], [q[1][0], y + 1.28, q[1][1]], [q[2][0], y + .13, q[2][1]], [q[3][0], y + .13, q[3][1]]]); }
-    const nd = b.cls < 6 ? Math.floor(rnd(70) * 4) : 0; for (let k = 0; k < nd; k++) { const p = put(80 + k * 11); dish(g, p[0], p[1], top + .3); }
-    if (rnd(72) < .5) { const p = put(130); g.set(K.PLAIN, [180, 150, 130]); g.box(...p, .4, .4, top, top + 1.7, ax); }
+    if (b.fl > 1 && b.cls < 6 && rnd(60) < .5) { const p = put(61), a = [.8, .6], y = top; g.set(K.METAL, [228, 230, 232]); g.box(p[0], p[1], .9, .38, y + 1.2, y + 1.95, a); onRoof(g, p[0] - a[1] * .8, p[1] + a[0] * .8, 1, 1.2, y - .2, y + 1.95, a); g.set(K.GLASS, [22, 34, 66], 1, 250); const w = 1, o = (s, d) => [p[0] + a[0] * s - a[1] * d, p[1] + a[1] * s + a[0] * d]; const q = [o(-w, .4), o(w, .4), o(w, 2), o(-w, 2)]; g.poly([[q[3][0], y + .15, q[3][1]], [q[2][0], y + .15, q[2][1]], [q[1][0], y + 1.3, q[1][1]], [q[0][0], y + 1.3, q[0][1]]]); g.poly([[q[0][0], y + 1.28, q[0][1]], [q[1][0], y + 1.28, q[1][1]], [q[2][0], y + .13, q[2][1]], [q[3][0], y + .13, q[3][1]]]); }
+    const nd = b.cls < 6 ? Math.floor(rnd(70) * 4) : 0; for (let k = 0; k < nd; k++) { const p = put(80 + k * 11); dish(g, p[0], p[1], top + .3); onRoof(g, ...p, .4, .4, top - .2, top + 1.3, ax); }
+    if (rnd(72) < .5) { const p = put(130); g.set(K.PLAIN, [180, 150, 130]); g.box(...p, .4, .4, top, top + 1.7, ax); onRoof(g, ...p, .4, .4, top - .2, top + 1.7, ax); }
   } else { const m = 1 + Math.floor(rnd(71) * 2); for (let k = 0; k < m; k++) { const p = put(140 + k * 7); g.set(K.PLAIN, [172, 120, 98]); g.box(...p, .32, .32, top, top + 2.6 + rnd(150 + k), ax); } if (rnd(73) < .5) { const p = put(170); dish(g, p[0], p[1], top + 1.8); } }
 }
 function dish(g, x, z, y) { g.set(K.METAL, [226, 226, 224]); const a = .6, d = [Math.sin(a), Math.cos(a)]; const s = g.n; g.v(x, y + .55, z, d[0], .5, d[1], 0, 0); for (let i = 0; i <= 8; i++) { const t = i / 8 * 6.2832; g.v(x + Math.cos(t) * .45 * d[1] + d[0] * .15, y + .55 + Math.sin(t) * .45, z - Math.cos(t) * .45 * d[0] + d[1] * .15, d[0], .4, d[1], 0, 0); if (i) g.t(s, s + i + 1, s + i); } g.box(x, z, .03, .03, y - .4, y + .5); }
 
+/* 直升机用的高度图: 一块瓦片里画出来的全部建筑/地标 (含烟囱、女儿墙、屋顶设备、塔尖) 的最高点, 1 m 一格, 单位 5 cm */
+function airTile(ti, build) {
+  const L = [build(false), build(true)].filter((o) => o.idx.length); let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (const o of L) for (let i = 0; i < o.pos.length; i += 4) { const x = o.pos[i], z = o.pos[i + 2]; if (x < a) a = x; if (x > c) c = x; if (z < b) b = z; if (z > e) e = z; } if (c < a) return null;
+  const x0 = Math.floor(a / 50), z0 = Math.floor(b / 50), w = Math.floor(c / 50) - x0 + 1, h = Math.floor(e / 50) - z0 + 1, H = new Int16Array(w * h).fill(-32768), put = (x, y, z) => { const k = (Math.floor(z) - z0) * w + Math.floor(x) - x0, v = Math.round(y * 20); if (v > H[k]) H[k] = v; };
+  for (const { pos: P, idx: I } of L) for (let t = 0; t < I.length; t += 3) { const V = [0, 1, 2].map((q) => { const i = I[t + q] * 4; return [P[i] / 50, P[i + 1] / 50, P[i + 2] / 50]; }), [A, B, C] = V;
+    for (let q = 0; q < 3; q++) { const u = V[q], v = V[(q + 1) % 3], n = Math.ceil(Math.max(Math.abs(u[0] - v[0]), Math.abs(u[2] - v[2])) * 2) || 1; for (let i = 0; i <= n; i++) { const f = i / n; put(u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f, u[2] + (v[2] - u[2]) * f); } }
+    const D = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]); if (Math.abs(D) < .3) continue; for (let j = Math.floor(Math.min(A[2], B[2], C[2])); j <= Math.max(A[2], B[2], C[2]); j++) for (let i = Math.floor(Math.min(A[0], B[0], C[0])); i <= Math.max(A[0], B[0], C[0]); i++) { const x = i + .5, z = j + .5, p = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / D, q = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / D; if (p >= 0 && q >= 0 && p + q <= 1) put(x, p * A[1] + q * B[1] + (1 - p - q) * C[1], z); } }
+  return { x0: x0 + X0 + (ti % NTX + .5) * TILE, z0: z0 + Z0 + ((ti / NTX | 0) + .5) * TILE, w, h, d: H };
+}
 /* ---------------- 地面栅格 ----------------
  * RGB 三位编码 8 种地表(线性插值=混合权重): 000 庭院土/水泥  R 沥青  G 石块路  B 草地  RG 人行道石板  GB 砂土  RB 运动场  RGB 白漆
  * A = 环境光遮蔽 (建筑根部/路缘) */

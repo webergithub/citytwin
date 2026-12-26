@@ -6,6 +6,8 @@ import { roadsNear } from './street.js';
 import { cityBridges } from './city/bridges.js';
 /* 桥面/栏杆/桥墩里挡人的线段 [ax,az,bx,bz,y0,y1]*, 供 physics.js */
 export const deckSolid = [];
+/* 全部桥梁的三角形 {p: Int16×4, i, q: 每米格数, ox, oz}, 供 heli.js 做防撞 (可以从桥下飞过) */
+export const airGeo = [];
 /* 桥梁: 地标桥手工参数化, 其余 is_bridge 路段自动生成桥面/护栏/桥墩; deckAt() 供行走与车辆贴合 */
 export const decks = [], grid = new Map(), C = 60;
 const len = (p) => { let L = 0; for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return L; };
@@ -41,6 +43,7 @@ export function makeBridges(scene, mat, low) {
   const cells = new Map(); for (const it of items) { const k = Math.floor(it[0][0] / 800) * 1000 + Math.floor(it[0][1] / 800); (cells.get(k) || cells.set(k, []).get(k)).push(it); }
   const todo = []; for (const L of cells.values()) { const ox = Math.floor(L[0][0][0] / 800) * 800 + 400, oz = Math.floor(L[0][0][1] / 800) * 800 + 400, g = new Geo(8000, 20); for (const [p, w, road, rl] of L) { const S = resample(p, 9), n = S.length - 1, h0 = terrainH(...S[0]), h1 = terrainH(...S[n]); let wet = false; for (const q of S) if (shore(...q) < -4) wet = true; const LL = len(p), top = wet ? Math.max(h0, h1) + (LL > 700 ? 14 : LL > 200 ? 3 : 1) : 0; const pts = S.map((q, i) => { const u = i / n, e = Math.min(1, Math.min(u, 1 - u) / .3), b = h0 + (h1 - h0) * u; return [q[0], Math.max(b + .12, top * e * (2 - e), wet ? 0 : Math.min(b + 3, terrainH(...q) + .12)), q[1]]; }); addDeck(pts, w, rl); todo.push(() => rel(g, ox, oz, pts, w, { road, walk: w > 8 ? 1.2 : .35, thick: w > 6 ? 1 : .5 })); } todo.push(() => { if (g.n) out(g, ox, oz); }); }
   for (const f of [...later, ...todo]) f();
+  for (const [g, ox, oz] of G) airGeo.push({ p: g.pos.slice(0, g.n * 4), i: g.idx.slice(0, g.ni), q: g.Q, ox, oz });
   for (const [g, ox, oz] of G) { solids(g, (x, z) => terrainH(x, z), ox, oz, [[0, g.ni]], deckSolid); const k = deckSolid.length; solids(g, deckNear, ox, oz, [[0, g.ni]], deckSolid); for (let i = k + 5; i < deckSolid.length; i += 6) deckSolid[i] += .9; /* 桥栏杆不让跳过去 */ }
   /* 小路接桥头处的低矮桥侧 (1.4 m 以内) 不挡 */ { let n = 0; for (let i = 0; i < deckSolid.length; i += 6) { const x = (deckSolid[i] + deckSolid[i + 2]) / 2, z = (deckSolid[i + 1] + deckSolid[i + 3]) / 2, h = terrainH(x, z); if (deckSolid[i + 5] - h < 1.45 && deckSolid[i + 4] - h < 1 && (roadOver(x, z) || crossed(deckSolid[i], deckSolid[i + 1], deckSolid[i + 2], deckSolid[i + 3]))) continue; for (let k = 0; k < 6; k++) deckSolid[n + k] = deckSolid[i + k]; n += 6; } deckSolid.length = n; }
   return info;

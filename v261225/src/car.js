@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 /* 小汽车: 整张连续曲面的车身 (圆角车头/车尾、轮拱、与车身相融的玻璃), 近景/远景两级精度 */
-const mono = (ks) => { // 单调三次插值, 不会过冲
+export const mono = (ks) => { // 单调三次插值, 不会过冲
   const n = ks.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((ks[i + 1][1] - ks[i][1]) / (ks[i + 1][0] - ks[i][0])); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
   return (x) => { if (x <= ks[0][0]) return ks[0][1]; if (x >= ks[n - 1][0]) return ks[n - 1][1]; let i = 0; while (x > ks[i + 1][0]) i++; const h = ks[i + 1][0] - ks[i][0], t = (x - ks[i][0]) / h, a = t * t, b = a * t; return (2 * b - 3 * a + 1) * ks[i][1] + (b - 2 * a + t) * h * m[i] + (3 * a - 2 * b) * ks[i + 1][1] + (b - a) * h * m[i + 1]; }; };
 /* w 半宽, y 底边, b 腰线, d 机盖/后盖中线, r 车顶, ws/rs 前后风挡 [底,顶], sg 侧窗范围, pil 立柱, dr 门缝, wb 前后轮心, R 轮半径 */

@@ -18,6 +18,7 @@ python3 <skill>/scripts/shots.py 城市目录 out.png "13|0,900,400,0,0,0" "13|C
 `npm run build && npm test`（测 dist，挂在子路径下；三组并行约 1 分钟）。没有电车或船线的城市会自动跳过对应项。
 
 - 藏点随机：`node test/smoke.mjs core` 至少跑 3 次。
+- 四组可以并行：`node test/smoke.mjs core|move|modes|heli`。`heli` 会在出发点周围找水面、树、斜屋顶、窄巷各试一次禁止降落，附近没有的打印 `skip`。
 - 软件渲染下 5 帧/秒，移动距离很小，断言用相对值。
 - 测试给角色传送后，按键前先等一帧。
 - 道具会随机捡到（免费雷达、金钱），断言金额前先清掉。

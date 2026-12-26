@@ -56,7 +56,7 @@ export const DIST = [
 export const NAMES = [['肖恩', 'Seán'], ['艾芙', 'Aoife'], ['康纳', 'Conor'], ['尼芙', 'Niamh'], ['奥伊辛', 'Oisín'], ['西尔莎', 'Saoirse'], ['帕德里格', 'Pádraig'], ['茜妮德', 'Sinéad'], ['罗南', 'Ronan'], ['克洛达', 'Clodagh']];
 /* 文案覆盖 (键与 i18n.js 相同) */
 export const TEXT = {
-  sub: ['都柏林 · 真实尺度的捉迷藏', 'Dublin · hide and seek at true scale'], free_p: ['没有时限。走路、骑车、开车、坐 Luas 和利菲河游船，或放飞无人机。', 'No timer. Walk, cycle, drive, ride the Luas and Liffey boats, or launch the drone.'],
+  sub: ['都柏林 · 真实尺度的捉迷藏', 'Dublin · hide and seek at true scale'], free_p: ['没有时限。走路、骑车、开车、坐 Luas 和利菲河游船，放飞无人机，或开直升机随处降落。', 'No timer. Walk, cycle, drive, ride the Luas and Liffey boats, launch the drone, or fly the helicopter and land anywhere open.'],
   credits: ['欧元', 'euro'], poor: (n) => [`钱不够，需要 €${n}`, `Not enough money, you need €${n}`], ride_t: ['上 Luas 了，E 下车', 'On the Luas. E to get off'], p_tram: ['<kbd>E</kbd> 上 Luas', '<kbd>E</kbd> Board Luas'], p_ferry: ['<kbd>E</kbd> 登上游船', '<kbd>E</kbd> Board boat'],
   ask_n: [['“没注意，进去喝一杯再找吧。”', '“没看见，往人少的地方找找？”', '“这天气，躲屋檐下的人可多了。”'], ['“Didn’t see a soul. Have a pint first.”', '“No. Try somewhere quieter?”', '“In this weather? Try the doorways.”']],
   loot_c: (n) => [`捡到幸运三叶草，+${n}`, `Found a lucky shamrock, +${n}`], loot_e: ['一杯热茶，跑得更快了', 'A cup of tea. You run faster'],

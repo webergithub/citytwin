@@ -27,3 +27,7 @@ h1, h2, p { margin: 0; } button, input { font: inherit; color: inherit; } button
 #menu > * { flex: none; }
 
 #menu small a { color: inherit; }
+/* 直升机: 高度速度、触屏升降 */
+#fly { font: 600 15px var(--sans); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) and (max-width: 720px) { #prompt { bottom: 246px; } #toasts { bottom: 40%; } }
+@media (pointer: coarse) { #ud:not([hidden]) { position: absolute; left: 152px; bottom: 26px; display: grid; gap: 10px; } #ud button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; width: 62px; height: 54px; border: 0; background: rgba(38, 36, 31, .72); color: #fff; font-size: 17px; } #ud button:active { background: var(--teal); } #prompt { width: max-content; max-width: min(92vw, 520px); white-space: normal; text-align: center; } #tb button[data-k=KeyJ] { padding: 0 2px; } }
